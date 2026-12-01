@@ -1,0 +1,63 @@
+[
+  {
+    "id": "mock_reddit_fbads_01",
+    "title": "Scaling $0 to $50k/mo with Mushroom Focus Gummies - Creative Hooks Breakdown",
+    "body": "We noticed a massive fatigue with traditional caffeine pills and generic nootropics. Everyone in the Facebook Ads library is running the exact same 'doctor in lab coat' UGC hook. We pivoted to 'afternoon brain fog vs 3pm meeting' skit format with 3-second pattern interrupts. CPA dropped by 42%. The market is completely open for specific functional mushrooms (Lion's Mane + Cordyceps) targeted at burnt-out remote knowledge workers rather than gym bros.",
+    "source": "r/FacebookAds",
+    "url": "https://reddit.com/r/FacebookAds/comments/mock1/scaling_mushroom_gummies/",
+    "track": "Facebook Ads",
+    "metadata": {
+      "upvotes": 184,
+      "num_comments": 49,
+      "subreddit": "FacebookAds"
+    }
+  },
+  {
+    "id": "mock_gtrends_02",
+    "title": "Trending Search: Mouth Taping For Deep Sleep",
+    "body": "Google Trends (Geo: US) - Search Volume: 50,000+. Spiking +340% over the last 30 days driven by biometric sleep tracking apps (Whoop/Oura community). High consumer intent for hypoallergenic, painless bamboo mouth tape strips for mouth breathers. Existing DTC competitors have poor branding and low ad diversity.",
+    "source": "Google Trends RSS",
+    "url": "https://trends.google.com/trends/explore?q=mouth+tape+sleep",
+    "track": "Facebook Ads",
+    "metadata": {
+      "approx_traffic": "50,000+",
+      "geo": "US",
+      "query": "mouth tape sleep"
+    }
+  },
+  {
+    "id": "mock_meta_adlib_03",
+    "title": "Meta Ad Library Niche Check: 'Red Light Therapy Wand for Hair Growth'",
+    "body": "Target niche keyword: 'red light therapy hair growth'. Meta Ad Library inspect shows existing ads are exclusively priced at $300+ luxury devices or cheap dropshipped pens with zero scientific proof. Strong market gap for an affordable mid-tier ($79) scalp red-light wand with dual oil-diffuser comb and trichologist testimonial hooks.",
+    "source": "Meta Ad Library Public",
+    "url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&q=red+light+therapy+hair+growth&search_type=keyword_unordered",
+    "track": "Facebook Ads",
+    "metadata": {
+      "keyword": "red light therapy hair growth",
+      "ad_library_url": "https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=US&q=red+light+therapy+hair+growth&search_type=keyword_unordered"
+    }
+  },
+  {
+    "id": "mock_hn_04",
+    "title": "Show HN: Open-Source Local Video Ad Generator for E-commerce using ComfyUI",
+    "body": "Built a local pipeline that takes a Shopify product link and automatically renders 5 vertical 9:16 UGC hook video variations with automated lip-sync and captions. Hacker News story with 342 points and 88 comments.",
+    "source": "Hacker News",
+    "url": "https://news.ycombinator.com/item?id=mock404040",
+    "track": "AI/Tech",
+    "metadata": {
+      "hn_score": 342,
+      "comments": 88
+    }
+  },
+  {
+    "id": "mock_ph_05",
+    "title": "PH Launch: AdCreative Intelligence 2.0",
+    "body": "AI tool that scans competitor Meta Ad Library feeds daily and automatically predicts winning creative formats and hook retention curves before you spend budget.",
+    "source": "Product Hunt RSS",
+    "url": "https://www.producthunt.com/posts/adcreative-intelligence",
+    "track": "AI/Tech",
+    "metadata": {
+      "feed_title": "AdCreative Intelligence 2.0"
+    }
+  }
+]
