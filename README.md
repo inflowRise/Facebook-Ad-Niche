@@ -88,7 +88,6 @@ FBAds/
 │       ├── telegram_notifier.py    # Telegram bot notifier stub (ready for token)
 │       └── signal_notifier.py      # Signal notifier stub (ready for webhook)
 │
-├── .env.example                    # Template with documented environment variables
 ├── .gitignore                      # Protects secrets, credentials.json, venv, and outputs
 ├── requirements.txt                # Lightweight dependency list
 ├── main.py                         # Production CLI entrypoint
@@ -121,12 +120,7 @@ pip install -r requirements.txt
 
 ### 2. Configure Environment (`.env`)
 
-Copy the example configuration file:
-```bash
-cp .env.example .env
-```
-
-Edit `.env` with your preferred credentials:
+If you already use this project on another PC, securely copy your existing `.env` file to the project root on this PC. Do not commit or share it publicly. For a fresh setup, create a file named `.env` in the project root and add the settings you need:
 ```env
 # AI Scoring (Optional for dry-run/mock tests, required for live AI scoring)
 GEMINI_API_KEY=your_gemini_api_key_here

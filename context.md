@@ -10,7 +10,9 @@ A portable, zero-cost-first pipeline that discovers unsaturated **Facebook Ads**
 
 - **Repository:** `https://github.com/inflowRise/Facebook-Ad-Niche` (Private, branch `main`)
 - **Target Python Version:** `3.11` (virtual environment in `.venv/`, gitignored)
-- **Git Author:** `InflowRise <armangeo30@gmail.com>`
+- **Git Author:** `InflowRise` (use the local Git identity configured on each PC)
+
+> Do not store personal email addresses in this file. If an email address is needed for Git or SMTP setup and is not already configured locally, ask the user for it.
 
 ---
 
@@ -21,7 +23,7 @@ This repository is developed alternately from two Windows PCs (**institution PC*
 - **Start of session:** `git pull --rebase` (and `.\.venv\Scripts\pip.exe install -r requirements.txt` if `requirements.txt` changed).
 - **End of session:** `git status`, `git add -A`, `git commit -m "..."`, `git push`.
 - **Gitignored / local per PC (never commit):**
-  - `.env` — live API keys and runtime configuration (note: `.env.example` does not currently exist in the root, so copy `.env` directly between PCs when keys change)
+  - `.env` — live API keys and runtime configuration; securely copy the existing file between PCs when needed. It is gitignored and must never be committed.
   - `credentials.json` — Google Cloud Service Account key for Google Sheets
   - `.venv/` — Python 3.11 virtual environment (recreated per PC)
   - `output/` — generated CSV/JSON/HTML previews
