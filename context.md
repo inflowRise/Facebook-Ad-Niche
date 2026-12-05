@@ -95,9 +95,14 @@ This repository is developed alternately from two Windows PCs (**institution PC*
 - [x] **GitHub Actions Integration:** Full CI/CD for daily runs and testing.
 
 ### 🚀 Upcoming / Ideas
-- [ ] **Direct Meta Ad Library Deep-Links:** Update `src/scrapers/meta_ad_library.py` to generate links that pre-filter for the specific niche keywords.
+- [ ] **Niche Research Pipeline Optimization (Intelligence SIGINT):**
+    - **Signal Ingestion:** Transition from RSS/Scraping to native API integrations where possible (Reddit PRAW, official Trends API) to capture high-fidelity metadata (engagement rates, sentiment, velocity).
+    - **Multi-Stage AI Reasoning Chain:** Implement a "Think-Refine-Score" architecture. Use a heavyweight LLM (Gemini Pro / Llama 3 70B) for deep qualitative analysis of signals, followed by a specialized agent to perform quantitative scoring and competitive cross-referencing.
+    - **Cross-Source Validation:** Automatically correlate signals across platforms (e.g., a trending topic on Reddit cross-referenced with Google Trends volume and Meta Ad Library density) before it reaches the final log.
+    - **Contextual Competitive Analysis:** Feed real-time competitor ad copies/hooks directly into the AI prompt to generate "Gap-Filling" execution strategies that are mathematically distinct from existing incumbents.
+
 - [ ] **AI-Specific Tech Scrapers:** Add specialized scraping for AI-tool-as-a-service gaps (searching for "is there an AI that..." on Reddit/HN).
 - [ ] **Historical Performance Tracking:** A way to mark "Winner" niches in the Google Sheet and have the AI learn from them.
 - [ ] **Local Dashboard:** A simple Streamlit interface to view the `output/` previews and historical data without opening Google Sheets.
 - [ ] **Email Digest Branding:** Improve the HTML template in `src/alerting/email_notifier.py` with better CSS and actionable CTAs.
-
+- [ ] **Direct Meta Ad Library Deep-Links:** Update `src/scrapers/meta_ad_library.py` to generate links that pre-filter for the specific niche keywords.
