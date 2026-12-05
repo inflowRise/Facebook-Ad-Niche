@@ -34,7 +34,7 @@ This repository is developed alternately from two Windows PCs (**institution PC*
 
 ### Entrypoints
 - `main.py` — Production CLI supporting `--dry-run`, `--live`, `--mock`, `--track {all,facebook_ads,ai_tech}`, `--send-alert`, and `--limit`.
-- `run_test.py` — Offline end-to-end test using `data/mock_signals.json` and deterministic mock scoring; validates all 12 Google Sheet columns and generates local previews.
+- `run_test.py` — Offline end-to-end test using `data/mock_signals.json` and deterministic mock scoring; validates all 11 Google Sheet columns (per track) and generates local previews.
 
 ### Configuration
 - `config/settings.py` — Loads `.env` via `python-dotenv`. Key defaults in code:
@@ -83,3 +83,21 @@ This repository is developed alternately from two Windows PCs (**institution PC*
 ```
 
 > **Note for automated runs:** When `radar.yml` is active with secrets, it runs `--live` daily at `06:00 UTC`. Prefer `--dry-run` locally during development so test runs do not append extra rows to the live sheet or send extra digest emails.
+
+---
+
+## 6. Project Roadmap & Task List
+
+### ✅ Completed
+- [x] **Multi-track routing:** Opportunities are now split into `FacebookAd` and `Tech` tabs.
+- [x] **Schema Optimization:** Reduced to 11 columns (Track is now implicit via the tab).
+- [x] **Table Auto-Expansion:** Google Sheets "Tables" now auto-expand to include new rows, preserving formatting.
+- [x] **GitHub Actions Integration:** Full CI/CD for daily runs and testing.
+
+### 🚀 Upcoming / Ideas
+- [ ] **Direct Meta Ad Library Deep-Links:** Update `src/scrapers/meta_ad_library.py` to generate links that pre-filter for the specific niche keywords.
+- [ ] **AI-Specific Tech Scrapers:** Add specialized scraping for AI-tool-as-a-service gaps (searching for "is there an AI that..." on Reddit/HN).
+- [ ] **Historical Performance Tracking:** A way to mark "Winner" niches in the Google Sheet and have the AI learn from them.
+- [ ] **Local Dashboard:** A simple Streamlit interface to view the `output/` previews and historical data without opening Google Sheets.
+- [ ] **Email Digest Branding:** Improve the HTML template in `src/alerting/email_notifier.py` with better CSS and actionable CTAs.
+
