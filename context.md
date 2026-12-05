@@ -6,9 +6,9 @@
 
 ## 1. Project Summary
 
-A portable, zero-cost-first pipeline that discovers unsaturated **Facebook Ads** e-commerce niches and **AI/Tech** opportunities, scores them, logs them to a 12-column Google Sheet, and sends daily SMTP HTML email digests.
+A portable, zero-cost-first pipeline that discovers unsaturated **Facebook Ads** e-commerce niches and **AI/Tech** opportunities, scores them, logs them to two track-specific 11-column Google Sheet tabs (`FacebookAd` and `Tech`), and sends daily SMTP HTML email digests.
 
-- **Repository:** `https://github.com/inflowRise/Facebook-Ad-Niche` (Private, branch `main`)
+- **Repository:** `https://github.com/inflowRise/Facebook-Ad-Niche` (Public, branch `main`)
 - **Target Python Version:** `3.11` (virtual environment in `.venv/`, gitignored)
 - **Git Author:** `InflowRise` (use the local Git identity configured on each PC)
 
@@ -41,7 +41,9 @@ This repository is developed alternately from two Windows PCs (**institution PC*
   - `GEMINI_MODEL`: `gemini-3-flash-preview`
   - `OPENROUTER_MODEL`: `meta-llama/llama-3.3-70b-instruct:free`
   - `GOOGLE_SHEET_ID`: `1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs`
-  - `GOOGLE_SHEET_WORKSHEET`: `Sheet1`
+  - `GOOGLE_SHEET_WORKSHEET`: `FacebookAd` (fallback tab)
+  - `GOOGLE_SHEET_FACEBOOK_WORKSHEET`: `FacebookAd`
+  - `GOOGLE_SHEET_TECH_WORKSHEET`: `Tech`
   - `MIN_NET_SCORE_ALERT`: `5.0`
   - `MAX_OPPORTUNITIES_PER_RUN`: `15`
 
@@ -49,7 +51,7 @@ This repository is developed alternately from two Windows PCs (**institution PC*
 - `src/models.py` & `src/radar.py` — Data models (`RawSignal`, `Opportunity`, `RadarReport`) and main `OpportunityRadar` orchestrator.
 - `src/scrapers/` — Public feed scrapers: `reddit.py`, `google_trends.py`, `meta_ad_library.py`, `hacker_news.py`, `product_hunt.py`, `github_trending.py` (plus `base.py`).
 - `src/scoring/` — Fallback chain (`engine.py`): `gemini.py` (primary) -> `openrouter.py` (fallback) -> `mock_scorer.py` (offline rule-based fallback), using `prompts.py`.
-- `src/sheets/` — 12-column schema (`base.py`), live `gspread` client (`client.py`, accepts either `credentials.json` file or `GOOGLE_SERVICE_ACCOUNT_JSON` env string), and `mock_client.py`.
+- `src/sheets/` — 11-column per-track schema (`base.py`), live `gspread` client (`client.py`, routes `Facebook Ads` -> `FacebookAd` and `AI/Tech` -> `Tech`, auto-expands Google Sheets Tables, accepts `credentials.json` or `GOOGLE_SERVICE_ACCOUNT_JSON`), and `mock_client.py`.
 - `src/alerting/` — `email_notifier.py` (live SMTP digest), plus `telegram_notifier.py` and `signal_notifier.py` (stubs). WhatsApp is intentionally omitted/disabled.
 
 ---

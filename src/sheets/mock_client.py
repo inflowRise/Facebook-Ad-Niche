@@ -1,9 +1,15 @@
 import csv
 import json
+from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
-from typing import List
-from src.sheets.base import BaseSheetsLogger, SHEET_COLUMNS, logger
+from typing import Dict, List
+from src.sheets.base import (
+    BaseSheetsLogger,
+    SHEET_COLUMNS,
+    resolve_worksheet_for_track,
+    logger,
+)
 from src.models import Opportunity
 from config.settings import settings
 
@@ -11,8 +17,8 @@ from config.settings import settings
 class MockSheetsLogger(BaseSheetsLogger):
     """
     Simulates Google Sheets row appending for dry-runs and tests.
-    Validates the 12 target columns, outputs a readable console table,
-    and logs artifacts to the local output/ directory.
+    Validates the 11 target columns per track sheet (FacebookAd / Tech),
+    outputs a readable console table, and logs artifacts to output/.
     """
     def __init__(self, output_dir: Path = None):
         self.output_dir = output_dir or settings.output_dir
@@ -25,21 +31,24 @@ class MockSheetsLogger(BaseSheetsLogger):
         self.output_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
 
-        # 1. Validate Columns & Rows
+        # 1. Validate Columns & Rows and group by target sheet
         rows = [opp.to_sheet_row() for opp in opportunities]
-        for idx, row in enumerate(rows):
+        grouped_rows: Dict[str, List[List]] = defaultdict(list)
+        for idx, (opp, row) in enumerate(zip(opportunities, rows)):
             assert len(row) == len(SHEET_COLUMNS), (
                 f"Row {idx} has {len(row)} elements, expected {len(SHEET_COLUMNS)} columns!"
             )
+            tab_name = resolve_worksheet_for_track(opp.track)
+            grouped_rows[tab_name].append(row)
 
         # 2. Print readable summary
         print("\n" + "=" * 90)
-        print(" [DRY-RUN / MOCK MODE] TARGET GOOGLE SHEET ROW PREVIEW (12 COLUMNS)")
+        print(f" [DRY-RUN / MOCK MODE] TARGET GOOGLE SHEET ROW PREVIEW ({len(SHEET_COLUMNS)} COLUMNS / 2 SHEETS)")
         print("=" * 90)
         for i, opp in enumerate(opportunities, start=1):
-            print(f"Row {i}:")
+            tab_name = resolve_worksheet_for_track(opp.track)
+            print(f"Row {i} -> Sheet [{tab_name}]:")
             print(f"  • Date Found:             {opp.date_found}")
-            print(f"  • Track:                  {opp.track}")
             print(f"  • Opportunity Title:      {opp.title}")
             print(f"  • Target Vertical:        {opp.target_vertical}")
             print(f"  • Demand Score (1-10):    {opp.demand_score}")
@@ -52,12 +61,19 @@ class MockSheetsLogger(BaseSheetsLogger):
             print(f"  • Status:                 {opp.status}")
             print("-" * 90)
 
-        # 3. Save CSV backup
+        # 3. Save CSV backups (combined + per-track sheet)
         csv_file = self.output_dir / f"mock_sheet_rows_{timestamp}.csv"
         with open(csv_file, "w", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             writer.writerow(SHEET_COLUMNS)
             writer.writerows(rows)
+
+        for tab_name, tab_rows in grouped_rows.items():
+            tab_csv = self.output_dir / f"latest_sheet_preview_{tab_name}.csv"
+            with open(tab_csv, "w", newline="", encoding="utf-8") as f:
+                writer = csv.writer(f)
+                writer.writerow(SHEET_COLUMNS)
+                writer.writerows(tab_rows)
 
         # 4. Save JSON backup
         json_file = self.output_dir / f"mock_sheet_rows_{timestamp}.json"

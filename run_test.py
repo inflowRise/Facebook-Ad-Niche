@@ -1,7 +1,7 @@
 """
 End-to-end Verification & Test Suite for Opportunity Radar.
-Runs a complete dry-run / mock pipeline test and asserts that all 12 Google Sheet
-columns, scrapers, scorers, and alerting formatters function correctly without crashing.
+Runs a complete dry-run / mock pipeline test and asserts that all 11 Google Sheet
+columns (per track sheet: FacebookAd and Tech), scrapers, scorers, and alerting formatters function correctly without crashing.
 """
 
 import sys
@@ -43,18 +43,18 @@ def run_pipeline_test():
     assert len(opportunities) > 0, "Scoring engine produced zero opportunities!"
     print(f"✓ Scored {len(opportunities)} opportunities.")
 
-    # 4. Verify 12 Target Google Sheet Columns Schema
-    print("\n[Step 4/5] Verifying 12-column Google Sheet row format...")
+    # 4. Verify 11 Target Google Sheet Columns Schema (per track sheet)
+    print("\n[Step 4/5] Verifying 11-column Google Sheet row format...")
     for idx, opp in enumerate(opportunities, start=1):
         row = opp.to_sheet_row()
-        assert len(row) == 12, f"Row {idx} has {len(row)} columns, expected 12!"
+        assert len(row) == 11, f"Row {idx} has {len(row)} columns, expected 11!"
         assert len(row) == len(SHEET_COLUMNS), "Mismatch with defined SHEET_COLUMNS length!"
-        assert isinstance(row[4], int), f"Demand score must be int, got {type(row[4])}"
-        assert isinstance(row[5], int), f"Saturation score must be int, got {type(row[5])}"
-        assert isinstance(row[6], float), f"Net opportunity score must be float, got {type(row[6])}"
-        assert 1.0 <= row[6] <= 10.0, f"Net score {row[6]} out of range [1.0, 10.0]"
+        assert isinstance(row[3], int), f"Demand score must be int, got {type(row[3])}"
+        assert isinstance(row[4], int), f"Saturation score must be int, got {type(row[4])}"
+        assert isinstance(row[5], float), f"Net opportunity score must be float, got {type(row[5])}"
+        assert 1.0 <= row[5] <= 10.0, f"Net score {row[5]} out of range [1.0, 10.0]"
 
-    print("✓ All opportunity rows strictly adhere to the 12-column Google Sheets schema:")
+    print("✓ All opportunity rows strictly adhere to the 11-column Google Sheets schema:")
     for col_idx, col_name in enumerate(SHEET_COLUMNS, start=1):
         print(f"   {col_idx:2d}. {col_name}")
 
@@ -68,8 +68,12 @@ def run_pipeline_test():
 
     preview_file = settings.output_dir / "latest_email_preview.html"
     csv_file = settings.output_dir / "latest_sheet_preview.csv"
+    fb_csv_file = settings.output_dir / "latest_sheet_preview_FacebookAd.csv"
+    tech_csv_file = settings.output_dir / "latest_sheet_preview_Tech.csv"
     assert preview_file.exists(), f"Email preview not generated at {preview_file}"
     assert csv_file.exists(), f"CSV sheet preview not generated at {csv_file}"
+    assert fb_csv_file.exists(), f"FacebookAd CSV preview not generated at {fb_csv_file}"
+    assert tech_csv_file.exists(), f"Tech CSV preview not generated at {tech_csv_file}"
 
     print(f"✓ Local sheet CSV preview saved to: {csv_file}")
     print(f"✓ Local email HTML preview saved to: {preview_file}")

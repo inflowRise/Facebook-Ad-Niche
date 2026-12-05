@@ -49,7 +49,13 @@ class Settings:
         default_factory=lambda: os.getenv("GOOGLE_SHEET_ID", "1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs")
     )
     google_sheet_worksheet: str = field(
-        default_factory=lambda: os.getenv("GOOGLE_SHEET_WORKSHEET", "Sheet1")
+        default_factory=lambda: os.getenv("GOOGLE_SHEET_WORKSHEET", "FacebookAd")
+    )
+    google_sheet_facebook_worksheet: str = field(
+        default_factory=lambda: os.getenv("GOOGLE_SHEET_FACEBOOK_WORKSHEET", "FacebookAd")
+    )
+    google_sheet_tech_worksheet: str = field(
+        default_factory=lambda: os.getenv("GOOGLE_SHEET_TECH_WORKSHEET", "Tech")
     )
     google_service_account_file: Optional[str] = field(
         default_factory=lambda: os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "credentials.json")

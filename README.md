@@ -14,24 +14,23 @@
 
 ---
 
-## 📊 Google Sheet Log Columns (12 Target Columns)
+## 📊 Google Sheet Log Columns (11 Target Columns Across Two Tabs)
 
-Every opportunity evaluated by the radar strictly maps to the following 12 columns in your Google Sheet:
+Opportunities are automatically routed into two separate tabs — **`FacebookAd`** (Facebook Ads track) and **`Tech`** (AI/Tech track) — so the `Track` column is omitted. Each tab uses a structured Google Sheets table with 11 columns:
 
 | # | Column Name | Description & Scale |
 |---|---|---|
 | 1 | `Date Found` | Detection date (`YYYY-MM-DD`) |
-| 2 | `Track` | `Facebook Ads` or `AI/Tech` |
-| 3 | `Opportunity / Trend Title` | High-impact, concise opportunity name |
-| 4 | `Target Vertical` | Niche category (e.g. *Sleep & Wellness DTC*, *AI Marketing SaaS*) |
-| 5 | `Demand Score (1-10)` | Consumer search volume, buyer urgency, viral interest (1 to 10) |
-| 6 | `Saturation Score (1-10)` | Existing competitor density and ad fatigue in Meta Ad Library (1 to 10) |
-| 7 | `Net Opportunity Score` | High demand + low saturation: $\text{clamp}(1.0, 10.0, \text{round}(1.3 \times \text{Demand} - 0.7 \times \text{Saturation}, 1))$ |
-| 8 | `Why It's Unsaturated (Market Gap)` | Explains why incumbents are vulnerable (outdated creative, wrong avatar, poor hooks) |
-| 9 | `Actionable Angle / Execution` | Concrete 3-second video hook, ad script idea, offer structure, or MVP |
-| 10 | `Source & Signal Link` | Direct link to Reddit thread, Google Trends graph, or Meta Ad Library |
-| 11 | `Alert Sent` | `Yes` / `No` / `Pending` |
-| 12 | `Status` | Workflow status: `New`, `Reviewed`, `Testing`, `Ignored` |
+| 2 | `Opportunity / Trend Title` | High-impact, concise opportunity name |
+| 3 | `Target Vertical` | Niche category (e.g. *Sleep & Wellness DTC*, *AI Marketing SaaS*) |
+| 4 | `Demand Score (1-10)` | Consumer search volume, buyer urgency, viral interest (1 to 10) |
+| 5 | `Saturation Score (1-10)` | Existing competitor density and ad fatigue in Meta Ad Library (1 to 10) |
+| 6 | `Net Opportunity Score` | High demand + low saturation: $\text{clamp}(1.0, 10.0, \text{round}(1.3 \times \text{Demand} - 0.7 \times \text{Saturation}, 1))$ |
+| 7 | `Why It's Unsaturated (Market Gap)` | Explains why incumbents are vulnerable (outdated creative, wrong avatar, poor hooks) |
+| 8 | `Actionable Angle / Execution` | Concrete 3-second video hook, ad script idea, offer structure, or MVP |
+| 9 | `Source & Signal Link` | Direct link to Reddit thread, Google Trends graph, or Meta Ad Library |
+| 10 | `Alert Sent` | `Yes` / `No` / `Pending` |
+| 11 | `Status` | Workflow status: `New`, `Reviewed`, `Testing`, `Ignored` |
 
 ---
 

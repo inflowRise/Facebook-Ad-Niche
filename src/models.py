@@ -21,19 +21,19 @@ class RawSignal:
 @dataclass
 class Opportunity:
     """
-    Directly maps to the 12 target Google Sheet columns:
+    Directly maps to the 11 target Google Sheet columns (per track sheet):
     1. Date Found
-    2. Track
-    3. Opportunity / Trend Title
-    4. Target Vertical
-    5. Demand Score (1-10)
-    6. Saturation Score (1-10)
-    7. Net Opportunity Score
-    8. Why It's Unsaturated (Market Gap)
-    9. Actionable Angle / Execution
-    10. Source & Signal Link
-    11. Alert Sent
-    12. Status
+    2. Opportunity / Trend Title
+    3. Target Vertical
+    4. Demand Score (1-10)
+    5. Saturation Score (1-10)
+    6. Net Opportunity Score
+    7. Why It's Unsaturated (Market Gap)
+    8. Actionable Angle / Execution
+    9. Source & Signal Link
+    10. Alert Sent
+    11. Status
+    (Note: `track` is used to route rows to the FacebookAd vs Tech sheet and for email alerts.)
     """
     date_found: str
     track: str
@@ -61,10 +61,9 @@ class Opportunity:
         return round(clamped, 1)
 
     def to_sheet_row(self) -> List[Any]:
-        """Returns row matching exactly the 12 columns in Google Sheet"""
+        """Returns row matching exactly the 11 columns in Google Sheet (Track is sheet-level)."""
         return [
             self.date_found,
-            self.track,
             self.title,
             self.target_vertical,
             int(self.demand_score),

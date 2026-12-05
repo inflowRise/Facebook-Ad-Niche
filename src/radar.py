@@ -116,7 +116,13 @@ class OpportunityRadar:
                 sheet_id=settings.google_sheet_id,
                 worksheet_name=settings.google_sheet_worksheet,
                 service_account_file=settings.google_service_account_file,
-                service_account_json=settings.google_service_account_json
+                service_account_json=settings.google_service_account_json,
+                track_worksheets={
+                    "Facebook Ads": settings.google_sheet_facebook_worksheet,
+                    "facebook_ads": settings.google_sheet_facebook_worksheet,
+                    "AI/Tech": settings.google_sheet_tech_worksheet,
+                    "ai_tech": settings.google_sheet_tech_worksheet,
+                },
             )
             return sheets_client.append_opportunities(opportunities)
 
@@ -166,7 +172,7 @@ class OpportunityRadar:
         # 3. Dispatch Email Alert Digest (so Alert Sent column accurately reflects status)
         alerts_sent = self.dispatch_alerts(opportunities, force_send=force_send_alert)
 
-        # 4. Log to Google Sheet (12 Columns)
+        # 4. Log to Google Sheet (11 Columns per track sheet)
         rows_logged = self.log_to_sheets(opportunities)
 
         report = RadarReport(

@@ -1,10 +1,16 @@
-import os
 import json
+from collections import defaultdict
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 import gspread
 from google.oauth2.service_account import Credentials
-from src.sheets.base import BaseSheetsLogger, SHEET_COLUMNS, logger
+from src.sheets.base import (
+    BaseSheetsLogger,
+    SHEET_COLUMNS,
+    DEFAULT_TRACK_WORKSHEETS,
+    resolve_worksheet_for_track,
+    logger,
+)
 from src.models import Opportunity
 from config.settings import settings
 
@@ -18,16 +24,19 @@ class GoogleSheetsClient(BaseSheetsLogger):
     def __init__(
         self,
         sheet_id: str,
-        worksheet_name: str = "Sheet1",
+        worksheet_name: str = "FacebookAd",
         service_account_file: Optional[str] = None,
-        service_account_json: Optional[str] = None
+        service_account_json: Optional[str] = None,
+        track_worksheets: Optional[Dict[str, str]] = None,
     ):
         self.sheet_id = sheet_id
         self.worksheet_name = worksheet_name
         self.service_account_file = service_account_file
         self.service_account_json = service_account_json
+        self.track_worksheets = track_worksheets or dict(DEFAULT_TRACK_WORKSHEETS)
         self.client: Optional[gspread.Client] = None
-        self.worksheet: Optional[gspread.Worksheet] = None
+        self.spreadsheet: Optional[gspread.Spreadsheet] = None
+        self._worksheets: Dict[str, gspread.Worksheet] = {}
 
     def connect(self):
         """Authenticates with Google Cloud and opens the target spreadsheet."""
@@ -64,51 +73,120 @@ class GoogleSheetsClient(BaseSheetsLogger):
             )
 
         self.client = gspread.authorize(credentials)
-        sheet = self.client.open_by_key(self.sheet_id)
-        
+        self.spreadsheet = self.client.open_by_key(self.sheet_id)
+        self._worksheets.clear()
+
+    def _get_worksheet(self, title: str) -> gspread.Worksheet:
+        """Opens or creates the named worksheet and ensures its 11-column header row."""
+        if not self.spreadsheet:
+            self.connect()
+
+        if title in self._worksheets:
+            return self._worksheets[title]
+
         try:
-            self.worksheet = sheet.worksheet(self.worksheet_name)
+            ws = self.spreadsheet.worksheet(title)
         except gspread.exceptions.WorksheetNotFound:
-            logger.info(f"Worksheet '{self.worksheet_name}' not found. Using the first sheet.")
-            self.worksheet = sheet.get_worksheet(0)
+            logger.info(f"Worksheet '{title}' not found. Creating it...")
+            ws = self.spreadsheet.add_worksheet(title=title, rows=1000, cols=15)
 
-        self._ensure_headers()
+        self._ensure_headers(ws)
+        self._worksheets[title] = ws
+        return ws
 
-    def _ensure_headers(self):
-        """Checks row 1 for required columns. If empty or missing, populates them."""
-        if not self.worksheet:
-            return
-
-        existing_values = self.worksheet.row_values(1)
+    def _ensure_headers(self, worksheet: gspread.Worksheet):
+        """Checks row 1 for required columns. If empty, populates the 11-column header row."""
+        existing_values = worksheet.row_values(1)
         if not existing_values:
-            logger.info("Initializing Google Sheet header row with 12 target columns...")
-            self.worksheet.append_row(SHEET_COLUMNS, value_input_option="USER_ENTERED")
+            logger.info(
+                f"Initializing worksheet '{worksheet.title}' header row with {len(SHEET_COLUMNS)} target columns..."
+            )
+            worksheet.append_row(SHEET_COLUMNS, value_input_option="USER_ENTERED")
         else:
-            logger.info(f"Existing Google Sheet headers detected: {len(existing_values)} columns.")
+            logger.info(
+                f"Existing headers detected in '{worksheet.title}': {len(existing_values)} columns."
+            )
+
+    def _expand_table_if_present(self, worksheet: gspread.Worksheet, new_end_row: int):
+        """Expands an existing Google Sheets Table on `worksheet` so appended rows stay formatted in the table."""
+        if not self.spreadsheet or new_end_row <= 1:
+            return
+        try:
+            metadata = self.spreadsheet.fetch_sheet_metadata(
+                {"fields": "sheets(properties(sheetId,title),tables(tableId,name,range))"}
+            )
+            for sheet_meta in metadata.get("sheets", []):
+                if sheet_meta.get("properties", {}).get("sheetId") != worksheet.id:
+                    continue
+                for table in sheet_meta.get("tables", []):
+                    tbl_range = table.get("range", {})
+                    if new_end_row > tbl_range.get("endRowIndex", 0):
+                        updated_range = dict(tbl_range)
+                        updated_range["sheetId"] = worksheet.id
+                        updated_range["endRowIndex"] = new_end_row
+                        self.spreadsheet.batch_update({
+                            "requests": [{
+                                "updateTable": {
+                                    "table": {
+                                        "tableId": table["tableId"],
+                                        "range": updated_range,
+                                    },
+                                    "fields": "range",
+                                }
+                            }]
+                        })
+                        logger.info(
+                            f"Expanded table '{table.get('name')}' on '{worksheet.title}' to row {new_end_row}."
+                        )
+        except Exception as e:
+            logger.warning(f"Could not auto-expand table on '{worksheet.title}': {e}")
 
     def append_opportunities(self, opportunities: List[Opportunity]) -> int:
         if not opportunities:
             return 0
 
-        if not self.worksheet:
+        if not self.spreadsheet:
             self.connect()
 
-        # Check existing titles to prevent duplicate spamming
-        existing_records = self.worksheet.col_values(3)  # Column C = Opportunity Title
-        existing_titles = set(t.strip().lower() for t in existing_records if t)
-
-        rows_to_append = []
+        grouped: Dict[str, List[Opportunity]] = defaultdict(list)
         for opp in opportunities:
-            if opp.title.strip().lower() in existing_titles:
-                logger.info(f"Skipping duplicate title already in sheet: '{opp.title}'")
+            tab_name = resolve_worksheet_for_track(
+                opp.track,
+                track_worksheets=self.track_worksheets,
+                fallback=self.worksheet_name,
+            )
+            grouped[tab_name].append(opp)
+
+        total_appended = 0
+        for tab_name, track_opps in grouped.items():
+            ws = self._get_worksheet(tab_name)
+
+            # Column B = Opportunity / Trend Title (11-column schema without Track)
+            existing_records = ws.col_values(2)
+            existing_titles = set(t.strip().lower() for t in existing_records if t)
+
+            rows_to_append = []
+            for opp in track_opps:
+                if opp.title.strip().lower() in existing_titles:
+                    logger.info(
+                        f"Skipping duplicate title already in '{tab_name}': '{opp.title}'"
+                    )
+                    continue
+                rows_to_append.append(opp.to_sheet_row())
+                existing_titles.add(opp.title.strip().lower())
+
+            if not rows_to_append:
+                logger.info(f"No new unique opportunities to append to '{tab_name}'.")
                 continue
-            rows_to_append.append(opp.to_sheet_row())
 
-        if not rows_to_append:
-            logger.info("No new unique opportunities to append to Google Sheet.")
-            return 0
+            logger.info(
+                f"Appending {len(rows_to_append)} rows to Google Sheet [{self.sheet_id}] -> '{tab_name}'..."
+            )
+            ws.append_rows(rows_to_append, value_input_option="USER_ENTERED")
+            new_end_row = len(existing_records) + len(rows_to_append)
+            self._expand_table_if_present(ws, new_end_row)
+            total_appended += len(rows_to_append)
 
-        logger.info(f"Appending {len(rows_to_append)} rows to Google Sheet [{self.sheet_id}]...")
-        self.worksheet.append_rows(rows_to_append, value_input_option="USER_ENTERED")
-        logger.info("Successfully appended opportunities to Google Sheet.")
-        return len(rows_to_append)
+        if total_appended:
+            logger.info(f"Successfully appended {total_appended} total rows to Google Sheet.")
+        return total_appended
