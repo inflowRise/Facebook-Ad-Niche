@@ -97,7 +97,7 @@ This repository is developed alternately from two Windows PCs (**institution PC*
 ### 🚀 Upcoming / Ideas
 - [ ] **Niche Research Pipeline Optimization (Intelligence SIGINT):**
     - **Signal Ingestion:** Transition from RSS/Scraping to native API integrations where possible (Reddit PRAW, official Trends API) to capture high-fidelity metadata (engagement rates, sentiment, velocity).
-    - **Multi-Stage AI Reasoning Chain:** Implement a "Think-Refine-Score" architecture. Use a heavyweight LLM (Gemini Pro / Llama 3 70B) for deep qualitative analysis of signals, followed by a specialized agent to perform quantitative scoring and competitive cross-referencing.
+    - **Multi-Stage AI Reasoning Chain:** Implement a "Think-Refine-Score" architecture. Use a LLM for deep qualitative analysis of signals, followed by a specialized agent to perform quantitative scoring and competitive cross-referencing.
     - **Cross-Source Validation:** Automatically correlate signals across platforms (e.g., a trending topic on Reddit cross-referenced with Google Trends volume and Meta Ad Library density) before it reaches the final log.
     - **Contextual Competitive Analysis:** Feed real-time competitor ad copies/hooks directly into the AI prompt to generate "Gap-Filling" execution strategies that are mathematically distinct from existing incumbents.
 
