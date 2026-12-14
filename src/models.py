@@ -13,6 +13,9 @@ class RawSignal:
     track: str  # "Facebook Ads" or "AI/Tech"
     published_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     metadata: Dict[str, Any] = field(default_factory=dict)
+    intent_tags: List[str] = field(default_factory=list)
+    engagement_velocity: Dict[str, Any] = field(default_factory=dict)
+    source_role: str = "discovery"
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)

@@ -44,6 +44,9 @@ def build_evaluation_prompt(signals: List[RawSignal]) -> str:
             "id": s.id,
             "track": s.track,
             "source": s.source,
+            "source_role": s.source_role,
+            "intent_tags": s.intent_tags,
+            "engagement_velocity": s.engagement_velocity,
             "title": s.title,
             "body": s.body[:600],
             "url": s.url

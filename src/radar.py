@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from src.models import RawSignal, Opportunity, RadarReport
+from src.cache import SignalStateCache
 from src.scrapers import (
     RedditScraper,
     GoogleTrendsScraper,
@@ -74,6 +75,10 @@ class OpportunityRadar:
             signals.extend(hn.run())
             signals.extend(ph.run())
             signals.extend(gh.run())
+
+        if not self.mock_mode:
+            cache = SignalStateCache()
+            signals = cache.update_and_deduplicate(signals, persist=True)
 
         logger.info(f"Total raw signals gathered: {len(signals)}")
         return signals

@@ -76,6 +76,17 @@ class Settings:
     telegram_bot_token: Optional[str] = field(default_factory=lambda: os.getenv("TELEGRAM_BOT_TOKEN") or None)
     telegram_chat_id: Optional[str] = field(default_factory=lambda: os.getenv("TELEGRAM_CHAT_ID") or None)
 
+    # API-First Scraper Credentials (Optional; scrapers fall back to public feeds if unset)
+    meta_access_token: Optional[str] = field(
+        default_factory=lambda: os.getenv("META_ACCESS_TOKEN") or os.getenv("META_AD_LIBRARY_ACCESS_TOKEN") or None
+    )
+    meta_api_version: str = field(default_factory=lambda: os.getenv("META_API_VERSION", "v21.0"))
+    reddit_client_id: Optional[str] = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_ID") or None)
+    reddit_client_secret: Optional[str] = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_SECRET") or None)
+    reddit_user_agent: str = field(default_factory=lambda: os.getenv("REDDIT_USER_AGENT", "OpportunityRadar/1.0"))
+    serpapi_api_key: Optional[str] = field(default_factory=lambda: os.getenv("SERPAPI_API_KEY") or None)
+    serpapi_daily_limit: int = field(default_factory=lambda: int(os.getenv("SERPAPI_DAILY_LIMIT", "5")))
+
     # Directories
     base_dir: Path = BASE_DIR
     output_dir: Path = OUTPUT_DIR
