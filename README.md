@@ -147,7 +147,22 @@ The backup branch points to commit `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a`, t
 2. Make changes on `develop` or on a short-lived feature branch created from `develop`; do not make routine changes directly on `main`.
 3. Run `python run_test.py` and any relevant targeted checks before considering a change complete.
 4. Review the diff and commit with a descriptive message.
-5. Once repository protections are configured, use a pull request to move tested changes into `main`. An authorized user can explicitly direct an AI agent to prepare and merge that PR after review and required checks pass; protection is intended to govern the route to `main`, not prevent approved AI-assisted releases.
+5. Use a pull request to move tested changes into `main`. An authorized user can explicitly direct an AI agent to prepare and merge that PR after review and required checks pass; protection is intended to govern the route to `main`, not prevent approved AI-assisted releases.
+
+### Main branch protection — configuration still pending
+
+The intended protection for `main` is:
+
+- Require a pull request before merging; do not require a second approving review (this is a solo-maintained repository, and GitHub does not allow an author to approve their own PR).
+- Require the GitHub Actions status check named **`test`**. This is the job in `.github/workflows/test.yml` that runs `python run_test.py`.
+- Require the branch to be up to date before merging, if available.
+- Block force pushes and branch deletion.
+- Apply the rules to administrators as well, while allowing the repository owner to merge a reviewed PR after checks pass.
+- Do not require the scheduled production workflow check (`run-radar`); it is not the PR test gate.
+
+**Status as of 2026-12-14:** These protections have NOT been applied. The connected GitHub integration used for this task does not expose a branch-protection write operation, and its read request was denied. Do not assume `main` is protected until the settings are saved and verified in GitHub.
+
+To configure manually, open [Repository branch settings](https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches), add a branch protection rule for `main`, enable the settings above, and save. If GitHub presents a different status-check label, select the successful `test` job produced by the `Opportunity Radar CI Test` workflow—not `run-radar`.
 
 ### Useful commands
 
