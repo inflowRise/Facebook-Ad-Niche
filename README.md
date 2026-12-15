@@ -43,6 +43,9 @@ FBAds/
 ├── data/                   # Offline mock signal dataset
 ├── output/                 # Local previews (gitignored)
 ├── src/                    # Scrapers, scoring, Sheets, alerting
+├── AGENTS.md               # Authoritative workflow rules for IDEs & AI assistants
+├── CLAUDE.md / GEMINI.md   # One-line bridges to AGENTS.md
+├── context.md              # Portable project context & verified state
 ├── .gitignore
 ├── requirements.txt
 ├── main.py                 # Production CLI entrypoint
@@ -131,7 +134,7 @@ Configure required credentials under **Settings → Secrets and variables → Ac
 
 ## 🔐 Git Branching, Backups & Safe AI-Assisted Changes
 
-> **AI agents and IDE assistants:** [`AGENTS.md`](AGENTS.md) is the authoritative workflow instruction for this repository — work on `develop` first, test, and merge to `main` only via pull request after tests pass and the owner approves.
+> **AI agents and IDE assistants:** [`AGENTS.md`](AGENTS.md) is the authoritative workflow instruction for this repository — work on `develop` first, test, and merge to `main` only via pull request after tests pass and the owner approves. It was added on **2026-12-15** (PR #5, merged to `main` at `c681482`; `develop` back-synced by PR #6), with one-line `CLAUDE.md` / `GEMINI.md` bridges so every IDE and AI tool loads the same rules.
 
 The repository uses the following branch roles:
 
@@ -148,11 +151,11 @@ Only `main` and `develop` are kept as long-lived branches. The original safeguar
 2. Make changes on `develop` or on a short-lived feature branch created from `develop`; do not make routine changes directly on `main`.
 3. Run `python run_test.py` and any relevant targeted checks before considering a change complete.
 4. Review the diff and commit with a descriptive message.
-5. Use a pull request to move tested changes into `main`. An authorized user can explicitly direct an AI agent to prepare and merge that PR after review and required checks pass; protection is intended to govern the route to `main`, not prevent approved AI-assisted releases.
+5. Use a pull request to move tested changes into `main`, and merge it only with the owner's explicit approval after required checks pass; protection is intended to govern the route to `main`, not prevent approved AI-assisted releases.
 
 ### Main branch protection — enabled
 
-A branch protection rule for `main` was created in GitHub on **2026-12-15**. The GitHub settings page showed the saved `main` rule applying to one branch. The configuration screenshot immediately before saving showed these options enabled:
+A branch protection rule for `main` was created in GitHub on **2026-12-15** and **re-verified read-only in the GitHub settings UI on 2026-12-15 evening**: the saved `main` rule still applies to one branch with these options enabled:
 
 - Require a pull request before merging.
 - Require the GitHub Actions status check named **`test`**, from `.github/workflows/test.yml` (runs `python run_test.py`).
@@ -174,13 +177,13 @@ The current `.github/workflows/test.yml` on both `main` and `develop`:
 - Installs project dependencies on Python 3.11 and runs `python run_test.py`.
 - Also runs on pushes to `main` / `master` and supports manual dispatch.
 
-The required status check selected in the branch protection rule is **`test`**, matching the workflow job name. The latest recorded CI run on `main` completed successfully on **2026-12-14**: [View successful run](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49234717549).
+The required status check selected in the branch protection rule is **`test`**, matching the workflow job name. This was re-confirmed in the saved rule on **2026-12-15 evening**: "Require status checks to pass before merging" is enabled with `test` listed under "Status checks that are required".
 
-**End-to-end limitation:** The run above was triggered by a push, not a pull request. The workflow configuration is correctly set up for PRs, but the first PR after enabling protection should be used to confirm GitHub reports the required check and blocks merging until it passes.
+**PR-triggered validation — passed:** The required `test` job has run and passed on pull requests targeting `main`, including PR #1, PR #2, PR #3, and PR #5 (the `AGENTS.md` addition, merged 2026-12-15 after the PR reported clean with the required check satisfied). The gate is therefore proven end to end, not just configured.
 
-**Force-push and deletion safeguards — Step 6 verified from the saved configuration:** The pre-save screenshot shows both `Allow force pushes` and `Allow deletions` unchecked. Therefore force pushes and branch deletion are disallowed by this rule. The GitHub integration cannot independently read the branch-protection API (403), so this is screenshot-based verification.
+**Force-push and deletion safeguards — Step 6 verified:** In the saved rule, both `Allow force pushes` and `Allow deletions` are unchecked, and "Do not allow bypassing the above settings" is checked, so the rule applies to administrators as well (re-verified 2026-12-15 evening).
 
-**Verification note:** The saved rule's existence and its `main` pattern were confirmed from the GitHub settings screenshot. The selected options and required `test` check were confirmed from the pre-save configuration screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API.
+**Verification note:** The rule details above were verified in the GitHub settings UI (creation screenshots on 2026-12-15, plus a read-only re-verification of the saved rule that evening). The connected GitHub integration cannot independently read the branch-protection API (403), so do not describe this as API-verified.
 
 To review or change the rule, open [Repository branch settings](https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches).
 
