@@ -226,11 +226,11 @@ A workflow scaffold now exists at `.github/workflows/backup.yml` on `develop`. O
    - `DROPBOX_APP_KEY`
    - `DROPBOX_APP_SECRET`
    - `DROPBOX_REFRESH_TOKEN`
-4. Merge the workflow into `main`, then run **Independent Repository Backup** manually from the Actions tab once to validate the upload.
+4. The workflow is now merged into `main`. Configure the three secrets, then run **Independent Repository Backup** manually from the Actions tab and verify the resulting bundle in Dropbox.
 
 Dropbox setup reference: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) and [Dropbox API upload endpoint](https://www.dropbox.com/developers/documentation/http/documentation#files-upload).
 
-**Current status:** Scaffold committed to `develop`; not yet active in `main`, no Dropbox credentials configured, and no external upload has been tested. Do not mark independent backups operational until a successful run and the resulting bundle are confirmed in Dropbox.
+**Current status (2026-12-15):** Workflow merged into `main` via PR #1. The first automatic run successfully created and verified the Git bundle but failed during Dropbox upload with HTTP 400. A diagnostic improvement is being prepared to print Dropbox's response body (without exposing credentials or access tokens) for both OAuth and upload failures. The workflow is not yet considered operational until a successful upload and the resulting bundle are confirmed in Dropbox.
 
 **Backup scope and limitations:** The Git bundle preserves committed Git history and refs available to the workflow. It does not include local untracked/ignored files such as `.env` or `credentials.json`, GitHub Actions secrets, Google Sheets data, email records, or Git LFS objects. Keep secrets backed up separately and securely. This is a Git repository backup, not a full application/data backup.
 
