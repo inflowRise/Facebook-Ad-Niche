@@ -232,6 +232,21 @@ References: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) an
 
 **Still pending validation:** The scheduled 02:17 UTC trigger and a successful push-to-`main` triggered backup have not yet been independently verified. Do not mark those checks complete until evidence is recorded.
 
+#### Backup retention (Dropbox free tier, 2 GB)
+
+So daily and per-push backups cannot fill the 2 GB free-tier account, `.github/scripts/dropbox_retention.py` runs after every successful upload and deletes old bundles from the app folder. A bundle is currently ~85 KB, so this is a guardrail for growth, not an emergency. Policy (owner-approved 2026-12-15):
+
+| Kept | Rule |
+|---|---|
+| Running / sequential | Latest **14** backups, whatever triggered them |
+| Main / milestone versions | Latest **12** milestone backups (newest bundle per milestone commit), plus pinned commits, never auto-deleted |
+| Long-term | Newest backup of each of the last **8 ISO weeks** and each of the last **12 months** |
+| Hard caps | At most **40 bundles** and **512 MiB** total for this repository (25% of 2 GB); lowest-priority, oldest deleted first |
+
+A backup is a **milestone** (filename suffix `-milestone`) when it lands on `main` with a `v*`/`milestone*` tag, a `feat:`/`feature:`/`release:`/`milestone:` commit subject, or a change of 200+ lines across `src/`, `main.py`, or `config/` — i.e. a big change or feature upgrade, not a docs merge. Scheduled runs never earn the suffix. The restore-verified `ebe26948e0fd` bundle is pinned. Earlier big versions (`217f4a3` two-tab Sheets schema, `bb2f742` API-first scrapers) live inside every newer bundle's full history, so they need no separate bundle. Only files matching the exact bundle naming pattern are ever deleted, never the newest, just-uploaded, or pinned bundle; deletion uses `delete_v2` with `parent_rev`. Manual dispatch offers a `retention_dry_run` input that reports deletions without deleting.
+
+Retention listing needs one extra Dropbox scope: in the Dropbox App Console, open `GitHub-Backup-1-Niche` → Permissions, tick **`files.metadata.read`** (keep `files.content.write`), save, then re-authorize the app with `token_access_type=offline` and update the `DROPBOX_REFRESH_TOKEN` secret — a refresh token issued before the scope was added does not gain it. Until that is done and a retention run is verified, do not claim retention is live; the upload still succeeds and the retention step fails with these instructions.
+
 **Backup scope and limitations:** The Git bundle preserves committed Git history and refs available to the workflow. It does not include local untracked/ignored files such as `.env` or `credentials.json`, GitHub Actions secrets, Google Sheets data, email records, or Git LFS objects. Keep secrets backed up separately and securely. This is a Git repository backup, not a full application/data backup.
 
 To restore from a downloaded bundle:
