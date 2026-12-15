@@ -41,6 +41,14 @@ The saved rule pattern is exactly `main` and applies to one branch. The pre-save
 - No approving review is required; this is a solo-maintained repository, and GitHub does not permit self-approval. The owner can inspect and explicitly authorize an AI-assisted PR merge after required checks pass.
 - Do not select `run-radar`; it is the scheduled production job, not the PR verification gate.
 
+### Required CI check — verified
+
+The `.github/workflows/test.yml` file on both `main` and `develop` triggers on pull requests targeting `main` / `master`, defines a job named exactly `test`, installs dependencies on Python 3.11, and runs `python run_test.py`. This matches the required `test` status check selected in branch protection.
+
+The latest recorded test workflow run on `main` succeeded on 2026-12-14: https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49234717549.
+
+**End-to-end validation still pending:** That successful run was triggered by a push, not a pull request. Use the first PR after protection was enabled to verify the PR-triggered check appears and blocks merging until it passes.
+
 **Verification boundary:** The saved rule's existence and `main` pattern were confirmed in the GitHub settings page screenshot. The selected options and required `test` check were confirmed in the pre-save screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API. Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
 
 ### Required agent / developer behavior
