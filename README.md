@@ -177,6 +177,8 @@ The required status check selected in the branch protection rule is **`test`**, 
 
 **End-to-end limitation:** The run above was triggered by a push, not a pull request. The workflow configuration is correctly set up for PRs, but the first PR after enabling protection should be used to confirm GitHub reports the required check and blocks merging until it passes.
 
+**Force-push and deletion safeguards — Step 6 verified from the saved configuration:** The pre-save screenshot shows both `Allow force pushes` and `Allow deletions` unchecked. Therefore force pushes and branch deletion are disallowed by this rule. The GitHub integration cannot independently read the branch-protection API (403), so this is screenshot-based verification.
+
 **Verification note:** The saved rule's existence and its `main` pattern were confirmed from the GitHub settings screenshot. The selected options and required `test` check were confirmed from the pre-save configuration screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API.
 
 To review or change the rule, open [Repository branch settings](https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches).
