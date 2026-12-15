@@ -26,21 +26,22 @@ A portable, zero-cost-first pipeline for discovering emerging, currently under-s
 - The backup and `main` were verified at the same commit when the snapshot was created.
 - This backup is in the same repository. It protects against accidental code changes but not repository deletion or loss of GitHub access; an independent backup is still a future safeguard.
 - `develop` is created from `main` as the integration branch. Keep it current with deliberate merges; do not reset it casually.
-- Branch protection and automated external backups are not yet configured as of 2026-12-14. The GitHub connector used during the safeguards work has no branch-protection write operation; its read request returned 403. Treat protection as OFF until manually saved and verified in GitHub.
+- A `main` branch protection rule was saved in GitHub on 2026-12-15. The backup branch and independent off-site backup remain separate safeguards; the latter is still pending.
 
-### Intended `main` protection (pending manual configuration)
+### `main` protection — enabled (2026-12-15)
 
-Configure a branch protection rule for `main` with:
+The saved rule pattern is exactly `main` and applies to one branch. The pre-save configuration screenshot confirmed:
 
 - Require a pull request before merging.
-- Do not require an approving review count: this is a solo-maintained repository, and GitHub does not permit self-approval. The owner should inspect the PR and explicitly authorize the merge.
-- Require status check **`test`** from `.github/workflows/test.yml` (the job runs `python run_test.py`).
-- Require branches to be up to date before merging, if available.
-- Disable force pushes and branch deletion.
-- Enforce the rule for administrators, but retain the owner's ability to merge a reviewed PR after checks pass.
+- Require status check **`test`** from `.github/workflows/test.yml` (runs `python run_test.py`).
+- Require branches to be up to date before merging.
+- Do not allow bypassing the above settings, including by administrators.
+- Force pushes are disabled.
+- Branch deletion is disabled.
+- No approving review is required; this is a solo-maintained repository, and GitHub does not permit self-approval. The owner can inspect and explicitly authorize an AI-assisted PR merge after required checks pass.
 - Do not select `run-radar`; it is the scheduled production job, not the PR verification gate.
 
-**Current status:** Not enabled. The connected GitHub integration cannot write branch-protection settings, and the protection read endpoint returned 403. Configure at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches and verify the saved rule there. Do not tell agents that `main` is protected until verified.
+**Verification boundary:** The saved rule's existence and `main` pattern were confirmed in the GitHub settings page screenshot. The selected options and required `test` check were confirmed in the pre-save screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API. Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
 
 ### Required agent / developer behavior
 
