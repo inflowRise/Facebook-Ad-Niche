@@ -137,9 +137,8 @@ The repository uses the following branch roles:
 |---|---|---|
 | `main` | Stable, recoverable baseline | Keep production-ready; avoid routine direct edits |
 | `develop` | Integration branch for ongoing work | AI agents and local development should make and test changes here first |
-| `backup/main-2026-12-14` | Snapshot of the original `main` at the start of the safeguards rollout | Preserve as a recovery checkpoint; do not use for development |
 
-The backup branch points to commit `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a`, the exact `main` commit captured on **2026-12-14**. It is a branch in the same GitHub repository, not an independent off-site backup.
+Only `main` and `develop` are kept as long-lived branches. The original safeguards checkpoint commit `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a` (2026-12-14) remains in `main`'s history and in the verified Dropbox bundle; its temporary `backup/main-2026-12-14` branch was deleted on 2026-12-15 by owner decision after the independent backup and restore drill were verified. Short-lived feature branches are deleted after merging.
 
 ### Standard development workflow
 
@@ -207,7 +206,7 @@ git push -u origin HEAD
 
 ### Recovery note
 
-The original checkpoint is available at [backup/main-2026-12-14](https://github.com/inflowRise/Facebook-Ad-Niche/tree/backup/main-2026-12-14). Prefer a reviewed revert or recovery pull request when possible. Resetting and force-pushing `main` from the backup rewrites shared history and should be an emergency-only action after checking for newer work.
+The original checkpoint commit is `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a` in `main`'s history. Prefer a reviewed revert or recovery pull request when possible. Resetting and force-pushing `main` rewrites shared history and should be an emergency-only action after checking for newer work.
 
 ### Independent automated backup — Dropbox operational
 
@@ -224,7 +223,9 @@ References: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) an
 
 **Operational evidence (2026-12-15):** Manual `workflow_dispatch` run [#3 succeeded](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49574424091) on `main` at commit `ebe26948`. The workflow created and verified the Git bundle, and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was independently confirmed in `Apps/GitHub-Backup-1-Niche` (76.77 KB). This verifies a successful end-to-end manual backup.
 
-**Still pending validation:** The scheduled 02:17 UTC trigger, the push-to-`main` trigger firing automatically, and a local restore drill from a downloaded bundle have not yet been independently verified. Do not mark those checks complete until evidence is recorded.
+**Restore drill completed (2026-12-15):** The exact bundle above was downloaded from Dropbox (78,615 bytes; SHA-256 `2c5d172b5ab15c5b30cb34a282b52ff0f5628d317d9338bd31a733e2e3957f21`), passed `git bundle verify` (complete history, 6 refs), and was cloned into a clean isolated directory. Restored `HEAD`/`main` was `ebe26948e0fdbaeb46925e409cba61997eca0a42`, `git fsck --full --strict` was clean, and `python run_test.py` passed in a fresh venv with `requirements.txt` installed. Note: a plain clone checks out `main`; the other bundled refs are recovered with the fetch refspec shown below.
+
+**Still pending validation:** The scheduled 02:17 UTC trigger and a successful push-to-`main` triggered backup have not yet been independently verified. Do not mark those checks complete until evidence is recorded.
 
 **Backup scope and limitations:** The Git bundle preserves committed Git history and refs available to the workflow. It does not include local untracked/ignored files such as `.env` or `credentials.json`, GitHub Actions secrets, Google Sheets data, email records, or Git LFS objects. Keep secrets backed up separately and securely. This is a Git repository backup, not a full application/data backup.
 
@@ -233,6 +234,9 @@ To restore from a downloaded bundle:
 ```bash
 git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Facebook-Ad-Niche
 cd Facebook-Ad-Niche
+git branch -a
+# Recover the other bundled branches (develop, backup/*, etc.) as local branches:
+git fetch origin 'refs/remotes/origin/*:refs/heads/restored/*'
 git branch -a
 ```
 
