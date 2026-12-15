@@ -91,6 +91,37 @@ git push -u origin HEAD
 
 Prefer a reviewed revert or recovery PR. The backup reference is `backup/main-2026-12-14`. Resetting `main` to it and force-pushing rewrites shared history; treat that as emergency-only, first checking whether newer commits or work must be preserved.
 
+### Step 7 — Independent automated backup (Dropbox; setup pending)
+
+Workflow scaffold: `.github/workflows/backup.yml` on `develop`.
+
+Intended behavior after merged to `main` and configured:
+- Run daily at 02:17 UTC (08:17 Bangladesh time), on pushes to `main`, and via manual dispatch.
+- Checkout full Git history, create a Git bundle of available refs, verify it, and upload it to the Dropbox app folder.
+- Use least-privilege GitHub Actions permission `contents: read`.
+- Read Dropbox credentials only from repository Actions secrets and refresh the Dropbox access token at runtime.
+
+Required user setup:
+1. Create a Dropbox API app with **App folder** access.
+2. Enable OAuth scope `files.content.write`.
+3. Obtain an OAuth refresh token through Dropbox OAuth 2 authorization-code flow with `token_access_type=offline`. A short-lived access token is not sufficient for scheduled runs.
+4. Add repository Actions secrets: `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, and `DROPBOX_REFRESH_TOKEN`.
+5. Merge the workflow to `main`; run it manually once and verify the resulting bundle exists in Dropbox.
+
+References: https://developers.dropbox.com/oauth-guide and https://www.dropbox.com/developers/documentation/http/documentation#files-upload.
+
+**Status:** Workflow scaffold is on `develop` only. It is not active on `main`; Dropbox credentials are not configured; no Dropbox upload has been tested. Do not claim independent backup is operational until a successful workflow run and uploaded bundle are verified.
+
+**Scope:** Git bundle covers committed Git history and refs fetched by the workflow. It excludes local ignored/untracked files (including `.env` and `credentials.json`), GitHub Actions secrets, external Google Sheets/email data, and Git LFS objects. Back up those separately and securely. This is not a full application/data backup.
+
+Restore a downloaded bundle with:
+
+```bash
+git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Facebook-Ad-Niche
+cd Facebook-Ad-Niche
+git branch -a
+```
+
 ## 3. Multi-PC Development Workflow
 
 The project is developed alternately from two Windows PCs (institution PC and home desktop).
