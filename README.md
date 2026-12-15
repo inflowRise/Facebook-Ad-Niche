@@ -164,6 +164,19 @@ No approving review is required. This is a solo-maintained repository, and GitHu
 
 The scheduled production workflow (`run-radar`) is not a required PR check.
 
+### Required CI check — verified
+
+The current `.github/workflows/test.yml` on both `main` and `develop`:
+
+- Triggers on pull requests targeting `main` (and legacy `master`).
+- Defines the required job with the exact name **`test`**.
+- Installs project dependencies on Python 3.11 and runs `python run_test.py`.
+- Also runs on pushes to `main` / `master` and supports manual dispatch.
+
+The required status check selected in the branch protection rule is **`test`**, matching the workflow job name. The latest recorded CI run on `main` completed successfully on **2026-12-14**: [View successful run](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49234717549).
+
+**End-to-end limitation:** The run above was triggered by a push, not a pull request. The workflow configuration is correctly set up for PRs, but the first PR after enabling protection should be used to confirm GitHub reports the required check and blocks merging until it passes.
+
 **Verification note:** The saved rule's existence and its `main` pattern were confirmed from the GitHub settings screenshot. The selected options and required `test` check were confirmed from the pre-save configuration screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API.
 
 To review or change the rule, open [Repository branch settings](https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches).
