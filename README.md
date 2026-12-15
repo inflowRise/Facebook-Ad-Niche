@@ -25,7 +25,7 @@ Opportunities are automatically routed into two separate tabs — **`FacebookAd`
 | 3 | `Target Vertical` | Niche category (e.g. *Sleep & Wellness DTC*, *AI Marketing SaaS*) |
 | 4 | `Demand Score (1-10)` | Consumer search volume, buyer urgency, viral interest (1 to 10) |
 | 5 | `Saturation Score (1-10)` | Existing competitor density and ad fatigue in Meta Ad Library (1 to 10) |
-| 6 | `Net Opportunity Score` | High demand + low saturation: $\text{clamp}(1.0, 10.0, \text{round}(1.3 \times \text{Demand} - 0.7 \times \text{Saturation}, 1))$ |
+| 6 | `Net Opportunity Score` | High demand + low saturation: $\\text{clamp}(1.0, 10.0, \\text{round}(1.3 \\times \\text{Demand} - 0.7 \\times \\text{Saturation}, 1))$ |
 | 7 | `Why It's Unsaturated (Market Gap)` | Explains why incumbents are vulnerable (outdated creative, wrong avatar, poor hooks) |
 | 8 | `Actionable Angle / Execution` | Concrete 3-second video hook, ad script idea, offer structure, or MVP |
 | 9 | `Source & Signal Link` | Direct link to Reddit thread, Google Trends graph, or Meta Ad Library |
@@ -38,59 +38,15 @@ Opportunities are automatically routed into two separate tabs — **`FacebookAd`
 
 ```
 FBAds/
-│
-├── .github/
-│   └── workflows/
-│       ├── radar.yml               # Daily scheduled GitHub Actions run (06:00 UTC) + manual trigger
-│       └── test.yml                # CI pipeline running dry-run schema tests
-│
-├── config/
-│   ├── __init__.py
-│   └── settings.py                 # Centralized configuration loaded from .env & safe defaults
-│
-├── data/
-│   └── mock_signals.json           # Offline test dataset for zero-cost dry runs
-│
-├── output/                         # Local previews, generated CSVs, HTML email previews (gitignored)
-│   ├── latest_sheet_preview.csv
-│   └── latest_email_preview.html
-│
-├── src/
-│   ├── models.py                   # Data models: RawSignal, Opportunity, RadarReport
-│   ├── radar.py                    # Core pipeline orchestrator
-│   │
-│   ├── scrapers/                   # Zero-cost public scrapers
-│   │   ├── base.py                 # BaseScraper interface
-│   │   ├── reddit.py               # Reddit public discussions (r/FacebookAds, r/ecommerce, etc.)
-│   │   ├── google_trends.py        # Google Trends daily RSS feeds
-│   │   ├── meta_ad_library.py      # Meta Ad Library search links & active check
-│   │   ├── hacker_news.py          # Hacker News top & show JSON API
-│   │   ├── product_hunt.py         # Product Hunt Atom/RSS feed
-│   │   └── github_trending.py      # GitHub trending projects
-│   │
-│   ├── scoring/                    # Multi-tier resilient scoring engine
-│   │   ├── base.py                 # BaseScorer interface
-│   │   ├── prompts.py              # Structured evaluation prompt templates
-│   │   ├── gemini.py               # Google AI Studio (Gemini 2.5 Flash) primary scorer
-│   │   ├── openrouter.py           # OpenRouter free tier fallback scorer
-│   │   ├── mock_scorer.py          # Deterministic offline rule-based scorer
-│   │   └── engine.py               # Resilient fallback chain orchestrator
-│   │
-│   ├── sheets/                     # Google Sheets integration (12 columns)
-│   │   ├── base.py                 # Column schema definitions
-│   │   ├── client.py               # Live gspread client (supports JSON env string & key file)
-│   │   └── mock_client.py          # Dry-run simulator (console table + local CSV/JSON)
-│   │
-│   └── alerting/                   # Multi-channel notification engine
-│       ├── base.py                 # BaseNotifier interface
-│       ├── email_notifier.py       # HTML & Plain-text daily SMTP email digest
-│       ├── telegram_notifier.py    # Telegram bot notifier stub (ready for token)
-│       └── signal_notifier.py      # Signal notifier stub (ready for webhook)
-│
-├── .gitignore                      # Protects secrets, credentials.json, venv, and outputs
-├── requirements.txt                # Lightweight dependency list
-├── main.py                         # Production CLI entrypoint
-└── run_test.py                     # Single test command to verify all 12 columns & pipeline
+├── .github/workflows/       # Daily radar and CI test workflows
+├── config/                 # Centralized configuration
+├── data/                   # Offline mock signal dataset
+├── output/                 # Local previews (gitignored)
+├── src/                    # Scrapers, scoring, Sheets, alerting
+├── .gitignore
+├── requirements.txt
+├── main.py                 # Production CLI entrypoint
+└── run_test.py             # Offline verification command
 ```
 
 ---
@@ -100,37 +56,31 @@ FBAds/
 ### 1. Clone & Set Up Python Environment
 
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/FBAds.git
-cd FBAds
-
-# Create and activate virtual environment
+git clone https://github.com/inflowRise/Facebook-Ad-Niche.git
+cd Facebook-Ad-Niche
 python -m venv .venv
 
-# Windows:
-.venv\Scripts\activate
+# Windows
+.venv\\Scripts\\activate
 
-# macOS / Linux:
+# macOS / Linux
 source .venv/bin/activate
 
-# Install lightweight dependencies
 pip install -r requirements.txt
 ```
 
 ### 2. Configure Environment (`.env`)
 
 If you already use this project on another PC, securely copy your existing `.env` file to the project root on this PC. Do not commit or share it publicly. For a fresh setup, create a file named `.env` in the project root and add the settings you need:
+
 ```env
-# AI Scoring (Optional for dry-run/mock tests, required for live AI scoring)
 GEMINI_API_KEY=your_gemini_api_key_here
 GEMINI_MODEL=gemini-2.5-flash
 OPENROUTER_API_KEY=your_openrouter_key_here
 
-# Google Sheets Configuration
-GOOGLE_SHEET_ID=1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs
+GOOGLE_SHEET_ID=your_google_sheet_id
 GOOGLE_SERVICE_ACCOUNT_FILE=credentials.json
 
-# Daily Email Digest Alerting (SMTP)
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your_email@gmail.com
@@ -139,76 +89,164 @@ EMAIL_FROM=your_email@gmail.com
 EMAIL_TO=recipient@example.com
 ```
 
-> **Google Service Account Note**:
-> For local PC development, place your downloaded Google Cloud service account JSON key in the project root as `credentials.json` (it is gitignored).
-> For GitHub Actions, paste the full raw JSON string into the GitHub repository secret `GOOGLE_SERVICE_ACCOUNT_JSON`.
+> **Google Service Account Note:** For local development, keep your service-account JSON in the gitignored `credentials.json` file. For GitHub Actions, store its contents in the `GOOGLE_SERVICE_ACCOUNT_JSON` repository secret.
 
 ---
 
 ## 🧪 Single Local Test Command
 
-To verify that scraping, scoring, 12-column Google Sheets formatting, and email alert generation work end-to-end without spending API credits or writing to live sheets, run:
+Run the offline end-to-end test without spending API credits, writing to the live Google Sheet, or sending emails:
 
 ```bash
 python run_test.py
 ```
 
-### What this command verifies:
-1. **Mock Signal Ingestion**: Verifies dataset parsing for both Facebook Ads and AI/Tech tracks.
-2. **AI Opportunity Scoring**: Computes Demand, Saturation, and Net Opportunity Scores.
-3. **12-Column Schema Validation**: Strict assertion verifying all 12 columns, data types, and score ranges.
-4. **Mock Sheet Logger**: Formats an ASCII table and generates `output/latest_sheet_preview.csv`.
-5. **Email Alert Generator**: Renders rich responsive HTML digest into `output/latest_email_preview.html`.
-
----
+This checks mock signal ingestion, opportunity scoring, the Google Sheets schema, mock sheet output, and email digest rendering.
 
 ## 🖥️ Running the Production CLI
 
-### Dry-Run with Live Scrapers (Safe Test)
-Scrapes live public feeds (Reddit, Google Trends, Meta Ad Library, Hacker News, Product Hunt) and scores opportunities without modifying your live Google Sheet:
+Safe live-source scan (does not write to the live Sheet or send the digest):
+
 ```bash
 python main.py --dry-run
-```
-
-Scan only the **Facebook Ads** track:
-```bash
 python main.py --dry-run --track facebook_ads --limit 10
-```
-
-Scan only the **AI/Tech** track:
-```bash
 python main.py --dry-run --track ai_tech --limit 10
 ```
 
-### Live Production Run
-Appends new opportunities directly to the live Google Sheet and sends the daily email digest:
+Live production run (writes to the configured Sheet and sends the digest):
+
 ```bash
 python main.py --live
 ```
 
 ---
 
-## ⚙️ GitHub Actions Automation (Zero-Supervision)
+## ⚙️ GitHub Actions Automation
 
-The repository includes a ready-to-run GitHub Actions workflow (`.github/workflows/radar.yml`).
+The repository includes `.github/workflows/radar.yml` for the scheduled radar and `.github/workflows/test.yml` for CI verification.
 
-### How to Enable on GitHub:
-1. Push your repository to GitHub.
-2. In your GitHub repository, navigate to **Settings** > **Secrets and variables** > **Actions**.
-3. Add the following repository secrets:
-   - `GEMINI_API_KEY`: Your free Gemini API key from Google AI Studio.
-   - `OPENROUTER_API_KEY`: *(Optional fallback)* OpenRouter API key.
-   - `GOOGLE_SERVICE_ACCOUNT_JSON`: The complete raw JSON content of your Google Cloud Service Account key file.
-   - `GOOGLE_SHEET_ID`: `1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs`
-   - `SMTP_USER`: Your email address.
-   - `SMTP_PASSWORD`: Your email App Password.
-   - `EMAIL_TO`: Target recipient for daily digests.
-4. The workflow will run automatically every day at **06:00 UTC** or can be manually triggered via **Actions** > **Opportunity Radar Daily Pipeline** > **Run workflow**.
+Configure required credentials under **Settings → Secrets and variables → Actions**. Never put credentials in source files, commits, issues, or pull requests. The radar workflow is scheduled for **06:00 UTC** and can also be manually triggered from the Actions tab.
+
+---
+
+## 🔐 Git Branching, Backups & Safe AI-Assisted Changes
+
+The repository uses the following branch roles:
+
+| Branch | Purpose | Rule |
+|---|---|---|
+| `main` | Stable, recoverable baseline | Keep production-ready; avoid routine direct edits |
+| `develop` | Integration branch for ongoing work | AI agents and local development should make and test changes here first |
+| `backup/main-2026-12-14` | Snapshot of the original `main` at the start of the safeguards rollout | Preserve as a recovery checkpoint; do not use for development |
+
+The backup branch points to commit `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a`, the exact `main` commit captured on **2026-12-14**. It is a branch in the same GitHub repository, not an independent off-site backup.
+
+### Standard development workflow
+
+1. Fetch the latest remote branches before starting work.
+2. Make changes on `develop` or on a short-lived feature branch created from `develop`; do not make routine changes directly on `main`.
+3. Run `python run_test.py` and any relevant targeted checks before considering a change complete.
+4. Review the diff and commit with a descriptive message.
+5. Use a pull request to move tested changes into `main`. An authorized user can explicitly direct an AI agent to prepare and merge that PR after review and required checks pass; protection is intended to govern the route to `main`, not prevent approved AI-assisted releases.
+
+### Main branch protection — enabled
+
+A branch protection rule for `main` was created in GitHub on **2026-12-15**. The GitHub settings page showed the saved `main` rule applying to one branch. The configuration screenshot immediately before saving showed these options enabled:
+
+- Require a pull request before merging.
+- Require the GitHub Actions status check named **`test`**, from `.github/workflows/test.yml` (runs `python run_test.py`).
+- Require the branch to be up to date before merging.
+- Do not allow bypassing the above settings, including by administrators.
+- Force pushes are not allowed.
+- Branch deletion is not allowed.
+
+No approving review is required. This is a solo-maintained repository, and GitHub does not allow an author to approve their own PR. The repository owner can inspect and explicitly authorize an AI-assisted PR merge after required checks pass.
+
+The scheduled production workflow (`run-radar`) is not a required PR check.
+
+### Required CI check — verified
+
+The current `.github/workflows/test.yml` on both `main` and `develop`:
+
+- Triggers on pull requests targeting `main` (and legacy `master`).
+- Defines the required job with the exact name **`test`**.
+- Installs project dependencies on Python 3.11 and runs `python run_test.py`.
+- Also runs on pushes to `main` / `master` and supports manual dispatch.
+
+The required status check selected in the branch protection rule is **`test`**, matching the workflow job name. The latest recorded CI run on `main` completed successfully on **2026-12-14**: [View successful run](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49234717549).
+
+**End-to-end limitation:** The run above was triggered by a push, not a pull request. The workflow configuration is correctly set up for PRs, but the first PR after enabling protection should be used to confirm GitHub reports the required check and blocks merging until it passes.
+
+**Force-push and deletion safeguards — Step 6 verified from the saved configuration:** The pre-save screenshot shows both `Allow force pushes` and `Allow deletions` unchecked. Therefore force pushes and branch deletion are disallowed by this rule. The GitHub integration cannot independently read the branch-protection API (403), so this is screenshot-based verification.
+
+**Verification note:** The saved rule's existence and its `main` pattern were confirmed from the GitHub settings screenshot. The selected options and required `test` check were confirmed from the pre-save configuration screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API.
+
+To review or change the rule, open [Repository branch settings](https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches).
+
+### Useful commands
+
+```bash
+# Refresh remote references
+git fetch origin
+
+# Start or update the integration branch
+git switch develop
+git pull --ff-only origin develop
+
+# Create a focused feature branch when a task is substantial
+git switch -c feature/short-description
+
+# After work: test, inspect, commit, and push the current working branch
+python run_test.py
+git status
+git diff
+git add -A
+git commit -m "Describe the change"
+git push -u origin HEAD
+```
+
+### Recovery note
+
+The original checkpoint is available at [backup/main-2026-12-14](https://github.com/inflowRise/Facebook-Ad-Niche/tree/backup/main-2026-12-14). Prefer a reviewed revert or recovery pull request when possible. Resetting and force-pushing `main` from the backup rewrites shared history and should be an emergency-only action after checking for newer work.
+
+### Independent automated backup — Dropbox setup required
+
+A workflow scaffold now exists at `.github/workflows/backup.yml` on `develop`. Once merged into `main` and configured with Dropbox credentials, it will:
+
+- Run daily at **02:17 UTC (08:17 Bangladesh time)**, on pushes to `main`, and by manual dispatch.
+- Check out the complete Git history, create a Git bundle containing available refs, and verify the bundle before upload.
+- Refresh a Dropbox access token at runtime and upload the bundle to the root of the Dropbox app folder.
+- Use only the `contents: read` GitHub Actions permission; Dropbox credentials are read from repository Actions secrets, never stored in the repository.
+
+**Setup required before activation:**
+
+1. Create a Dropbox API app with **App folder** access.
+2. Enable the `files.content.write` OAuth scope and generate an OAuth refresh token using Dropbox's OAuth 2 authorization-code flow with `token_access_type=offline`. A short-lived access token alone is not sufficient for scheduled backups.
+3. Add these repository secrets under **Settings → Secrets and variables → Actions**:
+   - `DROPBOX_APP_KEY`
+   - `DROPBOX_APP_SECRET`
+   - `DROPBOX_REFRESH_TOKEN`
+4. Merge the workflow into `main`, then run **Independent Repository Backup** manually from the Actions tab once to validate the upload.
+
+Dropbox setup reference: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) and [Dropbox API upload endpoint](https://www.dropbox.com/developers/documentation/http/documentation#files-upload).
+
+**Current status:** Scaffold committed to `develop`; not yet active in `main`, no Dropbox credentials configured, and no external upload has been tested. Do not mark independent backups operational until a successful run and the resulting bundle are confirmed in Dropbox.
+
+**Backup scope and limitations:** The Git bundle preserves committed Git history and refs available to the workflow. It does not include local untracked/ignored files such as `.env` or `credentials.json`, GitHub Actions secrets, Google Sheets data, email records, or Git LFS objects. Keep secrets backed up separately and securely. This is a Git repository backup, not a full application/data backup.
+
+To restore from a downloaded bundle:
+
+```bash
+git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Facebook-Ad-Niche
+cd Facebook-Ad-Niche
+git branch -a
+```
 
 ---
 
 ## 🔒 Security & Privacy
 
-- `credentials.json`, `service_account.json`, `.env`, and `output/` are explicitly listed in `.gitignore`.
-- Zero proprietary dependencies; built using standard Python 3.11 libraries (`requests`, `beautifulsoup4`, `gspread`, `google-auth`).
-- Adheres strictly to the user policy: WhatsApp is disabled; Telegram and Signal stubs are structured for future activation.
+- Keep `.env`, `credentials.json`, service-account keys, and generated `output/` files out of Git.
+- Use GitHub Actions secrets for automation credentials.
+- Do not paste secrets into AI prompts, commits, issues, or pull requests.
+- Use dry-run mode during development to avoid unintended live Sheet writes and email sends.

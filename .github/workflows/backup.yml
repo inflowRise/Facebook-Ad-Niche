@@ -1,0 +1,81 @@
+name: Independent Repository Backup
+
+on:
+  schedule:
+    # Daily at 02:17 UTC (08:17 Bangladesh time).
+    - cron: "17 2 * * *"
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: independent-repository-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Create and upload repository bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout complete Git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create and verify Git bundle
+        id: bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          git bundle create "$RUNNER_TEMP/Facebook-Ad-Niche.bundle" --all
+          git bundle verify "$RUNNER_TEMP/Facebook-Ad-Niche.bundle"
+          timestamp="$(date -u +'%Y%m%dT%H%M%SZ')"
+          short_sha="${GITHUB_SHA::12}"
+          filename="Facebook-Ad-Niche-${timestamp}-${short_sha}-run${GITHUB_RUN_ID}.bundle"
+          echo "filename=$filename" >> "$GITHUB_OUTPUT"
+          echo "bundle_path=$RUNNER_TEMP/Facebook-Ad-Niche.bundle" >> "$GITHUB_OUTPUT"
+
+      - name: Upload verified bundle to Dropbox
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          BUNDLE_PATH: ${{ steps.bundle.outputs.bundle_path }}
+          BACKUP_FILENAME: ${{ steps.bundle.outputs.filename }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for name in DROPBOX_APP_KEY DROPBOX_APP_SECRET DROPBOX_REFRESH_TOKEN; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Required repository secret $name is not configured."
+              exit 1
+            fi
+          done
+
+          token_response="$(curl --fail-with-body --silent --show-error \
+            --user "$DROPBOX_APP_KEY:$DROPBOX_APP_SECRET" \
+            --request POST https://api.dropboxapi.com/oauth2/token \
+            --data-urlencode grant_type=refresh_token \
+            --data-urlencode "refresh_token=$DROPBOX_REFRESH_TOKEN")"
+
+          access_token="$(jq -r '.access_token // empty' <<< "$token_response")"
+          if [[ -z "$access_token" ]]; then
+            echo "::error::Dropbox did not return an access token."
+            exit 1
+          fi
+
+          upload_arg="$(jq -nc --arg path "/$BACKUP_FILENAME" \
+            '{path:$path, mode:"add", autorename:true, mute:true}')"
+
+          curl --fail-with-body --silent --show-error \
+            --request POST https://content.dropboxapi.com/2/files/upload \
+            --header "Authorization: Bearer $access_token" \
+            --header "Dropbox-API-Arg: $upload_arg" \
+            --header "Content-Type: application/octet-stream" \
+            --data-binary "@$BUNDLE_PATH"
+
+          echo "Verified Git bundle uploaded to the Dropbox app folder as $BACKUP_FILENAME."
