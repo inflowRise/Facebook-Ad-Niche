@@ -24,10 +24,11 @@ A portable, zero-cost-first pipeline for discovering emerging, currently under-s
 - The original safeguards checkpoint commit `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a` remains in `main`'s history and in the verified Dropbox bundle. Its temporary `backup/main-2026-12-14` branch was deleted on 2026-12-15 after the independent Dropbox backup (Step 7) and restore drill (Step 8) were verified.
 - `develop` is created from `main` as the integration branch. Keep it current with deliberate merges; do not reset it casually.
 - A `main` branch protection rule was saved in GitHub on 2026-12-15. The independent Dropbox backup is documented under Step 7.
+- [`AGENTS.md`](AGENTS.md) was added on 2026-12-15 as the authoritative workflow instruction for every IDE and AI assistant on this project (Antigravity, VS Code, ChatGPT, Muse, Claude, Gemini, and any similar tool): work on `develop` first, run `python run_test.py`, and merge to `main` only via pull request after tests pass and the owner explicitly approves. It landed on `develop` at `596f9d2`, merged to `main` via PR #5 at `c681482`, and `develop` was back-synced via PR #6 to `3b8b2b8`. One-line `CLAUDE.md` / `GEMINI.md` bridges (`@AGENTS.md`) ensure tools that load their own instruction file still get the same rules.
 
 ### `main` protection — enabled (2026-12-15)
 
-The saved rule pattern is exactly `main` and applies to one branch. The pre-save configuration screenshot confirmed:
+The saved rule pattern is exactly `main` and applies to one branch. It was **re-verified read-only in the GitHub settings UI on 2026-12-15 evening** (nothing changed), confirming all of the following are still enabled:
 
 - Require a pull request before merging.
 - Require status check **`test`** from `.github/workflows/test.yml` (runs `python run_test.py`).
@@ -42,13 +43,11 @@ The saved rule pattern is exactly `main` and applies to one branch. The pre-save
 
 The `.github/workflows/test.yml` file on both `main` and `develop` triggers on pull requests targeting `main` / `master`, defines a job named exactly `test`, installs dependencies on Python 3.11, and runs `python run_test.py`. This matches the required `test` status check selected in branch protection.
 
-The latest recorded test workflow run on `main` succeeded on 2026-12-14: https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49234717549.
+**PR-triggered validation — passed:** The required `test` job ran and passed on the safeguards PRs ([PR #1 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49497724099), [PR #2 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49503684037), PR #3) and on PR #5 (the `AGENTS.md` addition, merged 2026-12-15 after the PR reported clean with the required check satisfied). This confirms the PR trigger, successful required job execution, and the merge gate end to end.
 
-**PR-triggered validation — passed:** The required `test` job ran and passed on both safeguards PRs: [PR #1 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49497724099) and [PR #2 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49503684037). This confirms the PR trigger and successful required job execution. Branch-protection settings remain screenshot-verified only; the connected GitHub API returned 403, so do not claim API verification.
+**Step 6 — force-push and deletion protection:** In the saved rule, `Allow force pushes` and `Allow deletions` are unchecked and "Do not allow bypassing the above settings" is checked (applies to administrators; re-verified 2026-12-15 evening). Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
 
-**Step 6 — force-push and deletion protection:** The pre-save screenshot showed `Allow force pushes` and `Allow deletions` unchecked. Record both protections as enabled by the saved rule, based on screenshot evidence. The GitHub integration cannot independently read branch protection (API 403); do not claim API verification. Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
-
-**Verification boundary:** The saved rule's existence and `main` pattern were confirmed in the GitHub settings page screenshot. The selected options and required `test` check were confirmed in the pre-save screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API.
+**Verification boundary:** Rule details were verified in the GitHub settings UI (creation screenshots plus a read-only re-verification of the saved rule on 2026-12-15 evening, confirming PR required, status checks required with `test` selected, branches up to date, no force pushes/deletions, no bypass). The connected GitHub integration cannot independently read the branch-protection API (403), so do not claim API verification.
 
 ### Required agent / developer behavior
 
@@ -58,7 +57,7 @@ The latest recorded test workflow run on `main` succeeded on 2026-12-14: https:/
 2. Do not commit routine work directly to `main`.
 3. Work on `develop` or create a focused feature branch from `develop`.
 4. Run the offline test and relevant targeted checks; inspect the diff before committing.
-5. When branch protection is enabled, propose changes to `main` through a PR. An authorized user may explicitly instruct an AI agent to prepare and merge the PR after review and required CI checks pass. Do not bypass required protections or force-push to `main`.
+5. Propose changes to `main` through a PR from `develop`, and merge only with the owner's explicit approval after the local test and the required GitHub `test` check pass. Do not bypass required protections or force-push to `main`.
 6. Keep only `main` and `develop` as long-lived branches; delete short-lived branches after merging.
 
 ### Local branch setup / sync
