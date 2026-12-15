@@ -52,6 +52,8 @@ The latest recorded test workflow run on `main` succeeded on 2026-12-14: https:/
 
 ### Required agent / developer behavior
 
+> [`AGENTS.md`](AGENTS.md) is the authoritative workflow instruction for every IDE and AI assistant on this project; the summary below must stay consistent with it.
+
 1. Inspect `git status` and fetch remote refs before editing.
 2. Do not commit routine work directly to `main`.
 3. Work on `develop` or create a focused feature branch from `develop`.

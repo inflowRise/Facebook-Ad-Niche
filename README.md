@@ -131,6 +131,8 @@ Configure required credentials under **Settings → Secrets and variables → Ac
 
 ## 🔐 Git Branching, Backups & Safe AI-Assisted Changes
 
+> **AI agents and IDE assistants:** [`AGENTS.md`](AGENTS.md) is the authoritative workflow instruction for this repository — work on `develop` first, test, and merge to `main` only via pull request after tests pass and the owner approves.
+
 The repository uses the following branch roles:
 
 | Branch | Purpose | Rule |
