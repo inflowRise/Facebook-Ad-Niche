@@ -49,7 +49,9 @@ The latest recorded test workflow run on `main` succeeded on 2026-12-14: https:/
 
 **End-to-end validation still pending:** That successful run was triggered by a push, not a pull request. Use the first PR after protection was enabled to verify the PR-triggered check appears and blocks merging until it passes.
 
-**Verification boundary:** The saved rule's existence and `main` pattern were confirmed in the GitHub settings page screenshot. The selected options and required `test` check were confirmed in the pre-save screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API. Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
+**Step 6 — force-push and deletion protection:** The pre-save screenshot showed `Allow force pushes` and `Allow deletions` unchecked. Record both protections as enabled by the saved rule, based on screenshot evidence. The GitHub integration cannot independently read branch protection (API 403); do not claim API verification. Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
+
+**Verification boundary:** The saved rule's existence and `main` pattern were confirmed in the GitHub settings page screenshot. The selected options and required `test` check were confirmed in the pre-save screenshot. The connected GitHub integration has not independently verified the rule details through the branch-protection API.
 
 ### Required agent / developer behavior
 
