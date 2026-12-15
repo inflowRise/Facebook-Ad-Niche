@@ -209,28 +209,22 @@ git push -u origin HEAD
 
 The original checkpoint is available at [backup/main-2026-12-14](https://github.com/inflowRise/Facebook-Ad-Niche/tree/backup/main-2026-12-14). Prefer a reviewed revert or recovery pull request when possible. Resetting and force-pushing `main` from the backup rewrites shared history and should be an emergency-only action after checking for newer work.
 
-### Independent automated backup — Dropbox setup required
+### Independent automated backup — Dropbox operational
 
-A workflow scaffold now exists at `.github/workflows/backup.yml` on `develop`. Once merged into `main` and configured with Dropbox credentials, it will:
+The workflow `.github/workflows/backup.yml` is active on `main` and configured with the required Dropbox repository Actions secrets. It:
 
-- Run daily at **02:17 UTC (08:17 Bangladesh time)**, on pushes to `main`, and by manual dispatch.
-- Check out the complete Git history, create a Git bundle containing available refs, and verify the bundle before upload.
-- Refresh a Dropbox access token at runtime and upload the bundle to the root of the Dropbox app folder.
-- Use only the `contents: read` GitHub Actions permission; Dropbox credentials are read from repository Actions secrets, never stored in the repository.
+- Runs daily at **02:17 UTC (08:17 Bangladesh time)**, on pushes to `main`, and by manual dispatch.
+- Checks out the complete Git history, creates a Git bundle containing available refs, and verifies the bundle before upload.
+- Refreshes a Dropbox access token at runtime and uploads the bundle to the Dropbox app folder.
+- Uses only the `contents: read` GitHub Actions permission; Dropbox credentials are read from repository Actions secrets, never stored in the repository.
 
-**Setup required before activation:**
+**Setup completed (2026-12-15):** Dropbox app `GitHub-Backup-1-Niche` uses App folder access and the `files.content.write` scope. The three required repository Actions secrets are configured. For future credential rotation, authorize the same Dropbox app using OAuth 2 authorization-code flow with `token_access_type=offline`, then update `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, and `DROPBOX_REFRESH_TOKEN` together in GitHub Actions Secrets. Never put their values in the repository or chat.
 
-1. Create a Dropbox API app with **App folder** access.
-2. Enable the `files.content.write` OAuth scope and generate an OAuth refresh token using Dropbox's OAuth 2 authorization-code flow with `token_access_type=offline`. A short-lived access token alone is not sufficient for scheduled backups.
-3. Add these repository secrets under **Settings → Secrets and variables → Actions**:
-   - `DROPBOX_APP_KEY`
-   - `DROPBOX_APP_SECRET`
-   - `DROPBOX_REFRESH_TOKEN`
-4. The workflow is now merged into `main`. Configure the three secrets, then run **Independent Repository Backup** manually from the Actions tab and verify the resulting bundle in Dropbox.
+References: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) and [Dropbox API upload endpoint](https://www.dropbox.com/developers/documentation/http/documentation#files-upload).
 
-Dropbox setup reference: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) and [Dropbox API upload endpoint](https://www.dropbox.com/developers/documentation/http/documentation#files-upload).
+**Operational evidence (2026-12-15):** Manual `workflow_dispatch` run [#3 succeeded](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49574424091) on `main` at commit `ebe26948`. The workflow created and verified the Git bundle, and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was independently confirmed in `Apps/GitHub-Backup-1-Niche` (76.77 KB). This verifies a successful end-to-end manual backup.
 
-**Current status (2026-12-15):** Workflow merged into `main` via PR #1. The first automatic run successfully created and verified the Git bundle but failed during Dropbox upload with HTTP 400. A diagnostic improvement is being prepared to print Dropbox's response body (without exposing credentials or access tokens) for both OAuth and upload failures. The workflow is not yet considered operational until a successful upload and the resulting bundle are confirmed in Dropbox.
+**Still pending validation:** The scheduled 02:17 UTC trigger, the push-to-`main` trigger firing automatically, and a local restore drill from a downloaded bundle have not yet been independently verified. Do not mark those checks complete until evidence is recorded.
 
 **Backup scope and limitations:** The Git bundle preserves committed Git history and refs available to the workflow. It does not include local untracked/ignored files such as `.env` or `credentials.json`, GitHub Actions secrets, Google Sheets data, email records, or Git LFS objects. Keep secrets backed up separately and securely. This is a Git repository backup, not a full application/data backup.
 
