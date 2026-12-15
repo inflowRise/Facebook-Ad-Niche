@@ -29,3 +29,7 @@ jobs:
       - name: Run Dry-Run & Schema Verification Tests
         run: |
           python run_test.py
+
+      - name: Run Backup Retention Unit Tests
+        run: |
+          python -m unittest discover -s tests -v
