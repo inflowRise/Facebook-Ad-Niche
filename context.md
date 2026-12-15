@@ -93,7 +93,7 @@ Prefer a reviewed revert or recovery PR. The backup reference is `backup/main-20
 
 ### Step 7 — Independent automated backup (Dropbox; setup pending)
 
-Workflow scaffold: `.github/workflows/backup.yml` on `develop`.
+Workflow: `.github/workflows/backup.yml` merged into `main` via PR #1 on 2026-12-15.
 
 Intended behavior after merged to `main` and configured:
 - Run daily at 02:17 UTC (08:17 Bangladesh time), on pushes to `main`, and via manual dispatch.
@@ -110,7 +110,7 @@ Required user setup:
 
 References: https://developers.dropbox.com/oauth-guide and https://www.dropbox.com/developers/documentation/http/documentation#files-upload.
 
-**Status:** Workflow scaffold is on `develop` only. It is not active on `main`; Dropbox credentials are not configured; no Dropbox upload has been tested. Do not claim independent backup is operational until a successful workflow run and uploaded bundle are verified.
+**Status (2026-12-15):** Workflow is active on `main`. The first run created and verified the Git bundle, then failed at Dropbox upload with HTTP 400. A follow-up change is being prepared to expose Dropbox's structured error response safely for diagnosis. Do not claim independent backup is operational until a successful workflow run and uploaded bundle are verified.
 
 **Scope:** Git bundle covers committed Git history and refs fetched by the workflow. It excludes local ignored/untracked files (including `.env` and `credentials.json`), GitHub Actions secrets, external Google Sheets/email data, and Git LFS objects. Back up those separately and securely. This is not a full application/data backup.
 
