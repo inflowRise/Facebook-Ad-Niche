@@ -56,26 +56,47 @@ jobs:
             fi
           done
 
-          token_response="$(curl --fail-with-body --silent --show-error \
+          token_response_file="$(mktemp)"
+          upload_response_file="$(mktemp)"
+          trap 'rm -f "$token_response_file" "$upload_response_file"' EXIT
+
+          token_status="$(curl --silent --show-error \
+            --output "$token_response_file" \
+            --write-out '%{http_code}' \
             --user "$DROPBOX_APP_KEY:$DROPBOX_APP_SECRET" \
             --request POST https://api.dropboxapi.com/oauth2/token \
             --data-urlencode grant_type=refresh_token \
             --data-urlencode "refresh_token=$DROPBOX_REFRESH_TOKEN")"
 
-          access_token="$(jq -r '.access_token // empty' <<< "$token_response")"
+          if [[ ! "$token_status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Dropbox OAuth token request failed (HTTP $token_status). Dropbox response:"
+            cat "$token_response_file"
+            exit 1
+          fi
+
+          access_token="$(jq -r '.access_token // empty' "$token_response_file")"
           if [[ -z "$access_token" ]]; then
-            echo "::error::Dropbox did not return an access token."
+            echo "::error::Dropbox returned HTTP $token_status but no access_token. Response:"
+            cat "$token_response_file"
             exit 1
           fi
 
           upload_arg="$(jq -nc --arg path "/$BACKUP_FILENAME" \
             '{path:$path, mode:"add", autorename:true, mute:true}')"
 
-          curl --fail-with-body --silent --show-error \
+          upload_status="$(curl --silent --show-error \
+            --output "$upload_response_file" \
+            --write-out '%{http_code}' \
             --request POST https://content.dropboxapi.com/2/files/upload \
             --header "Authorization: Bearer $access_token" \
             --header "Dropbox-API-Arg: $upload_arg" \
             --header "Content-Type: application/octet-stream" \
-            --data-binary "@$BUNDLE_PATH"
+            --data-binary "@$BUNDLE_PATH")"
 
-          echo "Verified Git bundle uploaded to the Dropbox app folder as $BACKUP_FILENAME."
+          if [[ ! "$upload_status" =~ ^2[0-9][0-9]$ ]]; then
+            echo "::error::Dropbox file upload failed (HTTP $upload_status). Dropbox response:"
+            cat "$upload_response_file"
+            exit 1
+          fi
+
+          jq -r '"Dropbox accepted upload: " + (.name // "file") + " (" + ((.size // 0) | tostring) + " bytes)"' "$upload_response_file"
