@@ -7,6 +7,11 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+    inputs:
+      retention_dry_run:
+        description: "Retention dry run (report deletions, delete nothing)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -34,9 +39,49 @@ jobs:
           git bundle verify "$RUNNER_TEMP/Facebook-Ad-Niche.bundle"
           timestamp="$(date -u +'%Y%m%dT%H%M%SZ')"
           short_sha="${GITHUB_SHA::12}"
-          filename="Facebook-Ad-Niche-${timestamp}-${short_sha}-run${GITHUB_RUN_ID}.bundle"
+
+          # Milestone ("main version") detection: a backup earns the
+          # -milestone suffix, and longer retention, when it lands a big
+          # change or feature upgrade on main. Scheduled runs never earn
+          # it (they re-bundle an unchanged main). Criteria, any of:
+          #   * HEAD carries a v* or milestone* tag, or
+          #   * HEAD or a merged commit subject starts with
+          #     feat:/feature:/release:/milestone:, or
+          #   * the change vs the first parent touches src/, main.py or
+          #     config/ by 200+ lines (docs-only merges do not qualify).
+          is_milestone=false
+          milestone_reason=""
+          if [[ "$GITHUB_EVENT_NAME" != "schedule" ]]; then
+            subjects="$(git log -1 --format=%s)"
+            if git rev-parse -q --verify 'HEAD^2' >/dev/null; then
+              merged_subjects="$(git log --format=%s 'HEAD^1..HEAD^2' 2>/dev/null || true)"
+              subjects="$(printf '%s\n%s' "$subjects" "$merged_subjects")"
+            fi
+            if git tag --points-at HEAD | grep -Eq '^(v[0-9]|milestone[-_/])'; then
+              is_milestone=true
+              milestone_reason="version/milestone tag on HEAD"
+            elif printf '%s\n' "$subjects" | grep -Eiq '^(feat|feature|release|milestone)(\([^)]*\))?!?:'; then
+              is_milestone=true
+              milestone_reason="feat/release/milestone commit subject"
+            elif git rev-parse -q --verify 'HEAD^' >/dev/null; then
+              code_lines="$(git diff --numstat 'HEAD^' HEAD -- src main.py config \
+                | awk '{added += $1; deleted += $2} END {print added + deleted + 0}')"
+              if [[ "$code_lines" -ge 200 ]]; then
+                is_milestone=true
+                milestone_reason="$code_lines changed lines in src/main.py/config"
+              fi
+            fi
+          fi
+
+          suffix=""
+          if [[ "$is_milestone" == "true" ]]; then
+            suffix="-milestone"
+            echo "Milestone backup: $milestone_reason"
+          fi
+          filename="Facebook-Ad-Niche-${timestamp}-${short_sha}-run${GITHUB_RUN_ID}${suffix}.bundle"
           echo "filename=$filename" >> "$GITHUB_OUTPUT"
           echo "bundle_path=$RUNNER_TEMP/Facebook-Ad-Niche.bundle" >> "$GITHUB_OUTPUT"
+          echo "is_milestone=$is_milestone" >> "$GITHUB_OUTPUT"
 
       - name: Upload verified bundle to Dropbox
         env:
@@ -108,3 +153,25 @@ jobs:
           fi
 
           jq -r '"Dropbox accepted upload: " + (.name // "file") + " (" + ((.size // 0) | tostring) + " bytes)"' "$upload_response_file"
+
+      # Retention runs only after a successful upload. It keeps the
+      # latest 14 sequential backups, the latest 12 milestone backups
+      # (plus pinned commits), weekly/monthly representatives, and
+      # enforces hard caps of 40 bundles / 512 MiB for this repository.
+      # Needs the Dropbox files.metadata.read scope in addition to
+      # files.content.write; see README "Backup retention".
+      - name: Apply Dropbox backup retention policy
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          JUST_UPLOADED: ${{ steps.bundle.outputs.filename }}
+          RETENTION_DRY_RUN: ${{ inputs.retention_dry_run }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          args=(--just-uploaded "$JUST_UPLOADED")
+          if [[ "$RETENTION_DRY_RUN" == "true" ]]; then
+            args+=(--dry-run)
+          fi
+          python3 .github/scripts/dropbox_retention.py "${args[@]}"
