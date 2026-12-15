@@ -24,9 +24,9 @@ A portable, zero-cost-first pipeline for discovering emerging, currently under-s
 - The backup branch was created from the exact original `main` commit: `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a`.
 - Backup URL: https://github.com/inflowRise/Facebook-Ad-Niche/tree/backup/main-2026-12-14
 - The backup and `main` were verified at the same commit when the snapshot was created.
-- This backup is in the same repository. It protects against accidental code changes but not repository deletion or loss of GitHub access; an independent backup is still a future safeguard.
+- This backup is in the same repository. It protects against accidental code changes but not repository deletion or loss of GitHub access; the independent Dropbox backup is documented under Step 7.
 - `develop` is created from `main` as the integration branch. Keep it current with deliberate merges; do not reset it casually.
-- A `main` branch protection rule was saved in GitHub on 2026-12-15. The backup branch and independent off-site backup remain separate safeguards; the latter is still pending.
+- A `main` branch protection rule was saved in GitHub on 2026-12-15. The backup branch and the independent Dropbox backup are separate safeguards.
 
 ### `main` protection — enabled (2026-12-15)
 
@@ -47,7 +47,7 @@ The `.github/workflows/test.yml` file on both `main` and `develop` triggers on p
 
 The latest recorded test workflow run on `main` succeeded on 2026-12-14: https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49234717549.
 
-**End-to-end validation still pending:** That successful run was triggered by a push, not a pull request. Use the first PR after protection was enabled to verify the PR-triggered check appears and blocks merging until it passes.
+**PR-triggered validation — passed:** The required `test` job ran and passed on both safeguards PRs: [PR #1 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49497724099) and [PR #2 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49503684037). This confirms the PR trigger and successful required job execution. Branch-protection settings remain screenshot-verified only; the connected GitHub API returned 403, so do not claim API verification.
 
 **Step 6 — force-push and deletion protection:** The pre-save screenshot showed `Allow force pushes` and `Allow deletions` unchecked. Record both protections as enabled by the saved rule, based on screenshot evidence. The GitHub integration cannot independently read branch protection (API 403); do not claim API verification. Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
 
@@ -89,30 +89,40 @@ git push -u origin HEAD
 
 ### Recovery
 
-Prefer a reviewed revert or recovery PR. The backup reference is `backup/main-2026-12-14`. Resetting `main` to it and force-pushing rewrites shared history; treat that as emergency-only, first checking whether newer commits or work must be preserved.
+Prefer a reviewed r### Step 7 — Independent automated backup (Dropbox; operational)
 
-### Step 7 — Independent automated backup (Dropbox; setup pending)
+Workflow: `.github/workflows/backup.yml`, active on `main`.
 
-Workflow: `.github/workflows/backup.yml` merged into `main` via PR #1 on 2026-12-15.
+Verified configuration:
+- Daily schedule: 02:17 UTC (08:17 Bangladesh time).
+- Push trigger for `main`.
+- Manual `workflow_dispatch`.
+- Full Git history checkout; creates a Git bundle with available refs and verifies it before upload.
+- Least-privilege GitHub Actions permission: `contents: read`.
+- Dropbox credentials are read only from repository Actions secrets; access tokens are refreshed at runtime.
+- Dropbox app: `GitHub-Backup-1-Niche`, App folder access, OAuth scope `files.content.write`.
+- Required Actions secrets configured: `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN`.
 
-Intended behavior after merged to `main` and configured:
-- Run daily at 02:17 UTC (08:17 Bangladesh time), on pushes to `main`, and via manual dispatch.
-- Checkout full Git history, create a Git bundle of available refs, verify it, and upload it to the Dropbox app folder.
-- Use least-privilege GitHub Actions permission `contents: read`.
-- Read Dropbox credentials only from repository Actions secrets and refresh the Dropbox access token at runtime.
+**Operational proof (2026-12-15):** Manual workflow_dispatch run [#3 succeeded](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49574424091) on `main` at commit `ebe26948`. The log confirms bundle creation and verification and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was verified in Dropbox at `Apps/GitHub-Backup-1-Niche` (76.77 KB). Therefore the manual end-to-end backup path is operational.
 
-Required user setup:
-1. Create a Dropbox API app with **App folder** access.
-2. Enable OAuth scope `files.content.write`.
-3. Obtain an OAuth refresh token through Dropbox OAuth 2 authorization-code flow with `token_access_type=offline`. A short-lived access token is not sufficient for scheduled runs.
-4. Add repository Actions secrets: `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, and `DROPBOX_REFRESH_TOKEN`.
-5. Merge the workflow to `main`; run it manually once and verify the resulting bundle exists in Dropbox.
+**Recovery / rotation:** If Dropbox authorization must be rotated, authorize the same Dropbox app with OAuth 2 authorization-code flow and `token_access_type=offline`, then update all three Actions secrets together. Never expose their values in Git, documentation, logs, screenshots, or chat.
 
-References: https://developers.dropbox.com/oauth-guide and https://www.dropbox.com/developers/documentation/http/documentation#files-upload.
-
-**Status (2026-12-15):** Workflow is active on `main`. The first run created and verified the Git bundle, then failed at Dropbox upload with HTTP 400. A follow-up change is being prepared to expose Dropbox's structured error response safely for diagnosis. Do not claim independent backup is operational until a successful workflow run and uploaded bundle are verified.
+**Remaining validation (not yet complete):**
+- Confirm the scheduled 02:17 UTC run fires successfully on its own.
+- Confirm a push to `main` independently triggers a successful backup.
+- Download a bundle and complete a local restore drill using `git clone`.
+Do not claim these validations complete without evidence.
 
 **Scope:** Git bundle covers committed Git history and refs fetched by the workflow. It excludes local ignored/untracked files (including `.env` and `credentials.json`), GitHub Actions secrets, external Google Sheets/email data, and Git LFS objects. Back up those separately and securely. This is not a full application/data backup.
+
+Restore a downloaded bundle with:
+
+```bash
+git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Facebook-Ad-Niche
+cd Facebook-Ad-Niche
+git branch -a
+```
+ separately and securely. This is not a full application/data backup.
 
 Restore a downloaded bundle with:
 
