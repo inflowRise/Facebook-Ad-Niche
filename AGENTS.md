@@ -98,7 +98,14 @@ this one on workflow, this file wins — stop and ask the owner.
   (or a local gitignored clone) — never commit cache or output
   state here to make it persist. The cache mechanism (code)
   is public so anyone can run their own copy; the cache state
-  (data) is private. Keep personal deployment values out of
+  (data) is private. The main/production cache lives in the
+  private deployment (its own Actions cache); a local clone is
+  a parallel development system, and its local cache is
+  disposable development state, not the production cache.
+  Cache state must stay structured and bounded: identity and
+  momentum metadata only (never raw titles, bodies, URLs, or
+  other noisy scraped content), pruned by retention window
+  and hard entry cap so it cannot grow bulky. Keep personal deployment values out of
   it: no personal Google Sheet IDs/links, account names, email
   addresses, or keys in code, docs, or workflow defaults. Such
   values come only from a local gitignored `.env` /

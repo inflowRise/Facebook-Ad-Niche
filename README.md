@@ -31,7 +31,13 @@ Dropbox credentials, gathered signals, signal-cache state (`data/cache/`,
 gitignored), run output (`output/`, gitignored), live results, and the
 schedule/secrets for live production runs. Signal collection, AI
 analysis, sheet appends, and stored signal/cache state all happen on the
-private side; only the cache mechanism (code) is public. The one
+private side; only the cache mechanism (code) is public. The production
+cache lives in the private deployment's own Actions cache and stores
+structured identity/momentum metadata only — never raw titles, bodies,
+or URLs — pruned after `SIGNAL_CACHE_RETENTION_DAYS` (default 90) and
+capped at `SIGNAL_CACHE_MAX_ENTRIES` (default 5000), so it stays small.
+A local clone is a parallel development system; its local cache is
+disposable and is not the production cache. The one
 scheduled run in this public repository is the owner's code/history
 backup to Dropbox — it never contains signals, results, or secrets. The owner's scheduled live runs execute from a separate
 private deployment that checks out this repository's `main` branch, injects

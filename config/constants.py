@@ -50,6 +50,12 @@ DEFAULT_COUNTRY_CODE = "US"
 DEFAULT_MIN_NET_SCORE_ALERT = 5.0
 DEFAULT_MAX_OPPORTUNITIES_PER_RUN = 15
 DEFAULT_SERPAPI_DAILY_LIMIT = 5
+# Signal-cache state stays small and structured: only identity/momentum
+# metadata is stored (never raw titles, bodies, or URLs), entries not
+# seen within the retention window are pruned, and a hard entry cap
+# bounds the file size no matter how many signals are collected.
+DEFAULT_SIGNAL_CACHE_RETENTION_DAYS = 90
+DEFAULT_SIGNAL_CACHE_MAX_ENTRIES = 5000
 
 # Source-selection defaults used by the radar pipeline. Each can be
 # overridden through config.settings environment variables.

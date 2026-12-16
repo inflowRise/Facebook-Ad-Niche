@@ -1,3 +1,4 @@
+import hashlib
 import xml.etree.ElementTree as ET
 import requests
 from http import HTTPStatus
@@ -18,7 +19,10 @@ class ProductHuntScraper(BaseScraper):
     DEFAULT_LIMIT = 12
     REQUEST_TIMEOUT_SECONDS = 10
     MAX_DESCRIPTION_CHARS = 800
-    SIGNAL_ID_HASH_MODULUS = 1000000
+    # Stable across runs/processes (unlike hash(), which is randomized
+    # per process and would fill the signal cache with one-off IDs).
+    SIGNAL_ID_HASH_CHARS = 12
+    SIGNAL_ID_PREFIX = "ph_"
     FALLBACK_DESCRIPTION = "Product Hunt new product release."
     SOURCE_FEED = "Product Hunt Feed"
     SOURCE_RSS = "Product Hunt RSS"
@@ -27,6 +31,13 @@ class ProductHuntScraper(BaseScraper):
     def __init__(self, limit: int = DEFAULT_LIMIT, track: str = TRACK_LABEL_AI_TECH):
         super().__init__(name="ProductHunt", track=track)
         self.limit = limit
+
+    @classmethod
+    def signal_id(cls, title: str, link: str) -> str:
+        """Deterministic ID from the launch identity, not feed position."""
+        identity = f"{title.strip().lower()}|{link.strip().lower()}"
+        digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+        return f"{cls.SIGNAL_ID_PREFIX}{digest[: cls.SIGNAL_ID_HASH_CHARS]}"
 
     def fetch_signals(self) -> List[RawSignal]:
         signals: List[RawSignal] = []
@@ -43,7 +54,7 @@ class ProductHuntScraper(BaseScraper):
             # Check Atom format (<entry>)
             entries = root.findall(f"{atom_ns}entry")
             if entries:
-                for idx, entry in enumerate(entries[:self.limit]):
+                for entry in entries[:self.limit]:
                     title_elem = entry.find(f"{atom_ns}title")
                     title = title_elem.text.strip() if title_elem is not None and title_elem.text else ""
 
@@ -57,7 +68,7 @@ class ProductHuntScraper(BaseScraper):
 
                     signals.append(
                         RawSignal(
-                            id=f"ph_{idx}_{abs(hash(title)) % self.SIGNAL_ID_HASH_MODULUS}",
+                            id=self.signal_id(title, link),
                             title=f"PH Launch: {title}",
                             body=clean_desc,
                             source=self.SOURCE_FEED,
@@ -71,7 +82,7 @@ class ProductHuntScraper(BaseScraper):
             # Check RSS 2.0 format (<item>)
             channel = root.find("channel")
             items = channel.findall("item") if channel is not None else root.findall(".//item")
-            for idx, item in enumerate(items[:self.limit]):
+            for item in items[:self.limit]:
                 title_elem = item.find("title")
                 link_elem = item.find("link")
                 desc_elem = item.find("description")
@@ -82,7 +93,7 @@ class ProductHuntScraper(BaseScraper):
 
                 signals.append(
                     RawSignal(
-                        id=f"ph_rss_{idx}_{abs(hash(title)) % self.SIGNAL_ID_HASH_MODULUS}",
+                        id=self.signal_id(title, link),
                         title=f"PH Launch: {title}",
                         body=desc[: self.MAX_DESCRIPTION_CHARS],
                         source=self.SOURCE_RSS,
