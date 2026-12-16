@@ -54,6 +54,22 @@ class ParseEntryTests(unittest.TestCase):
             self.assertIsNone(retention.parse_entry(raw), raw)
 
 
+class CheckShaTests(unittest.TestCase):
+    def test_finds_newest_bundle_for_commit(self):
+        older = make_entry(3, sha="abc123abc123", run=1)
+        newer = make_entry(1, sha="abc123abc123", run=2)
+        other = make_entry(0, sha="def456def456", run=3)
+        found = retention.newest_bundle_for_sha(
+            [older, other, newer], "ABC123ABC123")
+        self.assertEqual(found.name, newer.name)
+
+    def test_missing_commit_returns_none(self):
+        entries = [make_entry(0, sha="abc123abc123", run=1)]
+        self.assertIsNone(
+            retention.newest_bundle_for_sha(entries, "000000000000"))
+        self.assertIsNone(retention.newest_bundle_for_sha([], "abc123abc123"))
+
+
 class SelectRetentionTests(unittest.TestCase):
     def test_running_window_and_caps(self):
         # 90 daily backups: keep latest 14 running plus weekly/monthly

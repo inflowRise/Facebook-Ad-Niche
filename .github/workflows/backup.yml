@@ -9,7 +9,9 @@ env:
 
 on:
   schedule:
-    # Daily at 02:17 UTC (08:17 Bangladesh time).
+    # Daily at 02:17 UTC (08:17 Bangladesh time), as a safety net:
+    # the run skips the upload when main is unchanged since the last
+    # backup (see the duplicate-check step below).
     - cron: "17 2 * * *"
   push:
     branches: [ main ]
@@ -31,14 +33,48 @@ jobs:
   backup:
     name: Create and upload repository bundle
     runs-on: ubuntu-latest
+    # Normal runs finish in about a minute; cap a hung job well
+    # below GitHub's 6-hour default.
+    timeout-minutes: 10
     steps:
       - name: Checkout complete Git history
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # Fair use: do not upload a duplicate bundle for a commit that
+      # is already backed up. Scheduled runs therefore only back up
+      # when main has changed, and a push/schedule pair on the same
+      # day produces one bundle, not two. Manual dispatch always
+      # backs up (it is an explicit request, e.g. to prove a rotated
+      # credential works). If the check itself fails, back up anyway:
+      # a rare duplicate is better than a missing backup.
+      - name: Skip if this commit is already backed up
+        id: already_backed_up
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+        shell: bash
+        run: |
+          set -uo pipefail
+          short_sha="${GITHUB_SHA:0:$SHORT_SHA_LENGTH}"
+          python3 .github/scripts/dropbox_retention.py \
+            --check-sha12 "$short_sha"
+          check_status=$?
+          if [[ "$check_status" -eq 0 ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            if [[ "$check_status" -ne 10 ]]; then
+              echo "::warning::Duplicate check failed (exit $check_status); backing up anyway."
+            fi
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create and verify Git bundle
         id: bundle
+        if: steps.already_backed_up.outputs.skip != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -50,7 +86,7 @@ jobs:
           # Milestone ("main version") detection: a backup earns the
           # -milestone suffix, and longer retention, when it lands a big
           # change or feature upgrade on main. Scheduled runs never earn
-          # it (they re-bundle an unchanged main). Criteria, any of:
+          # it. Criteria, any of:
           #   * HEAD carries a v* or milestone* tag, or
           #   * HEAD or a merged commit subject starts with
           #     feat:/feature:/release:/milestone:, or
@@ -91,6 +127,7 @@ jobs:
           echo "is_milestone=$is_milestone" >> "$GITHUB_OUTPUT"
 
       - name: Upload verified bundle to Dropbox
+        if: steps.already_backed_up.outputs.skip != 'true'
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
@@ -168,6 +205,7 @@ jobs:
       # Needs the Dropbox files.metadata.read scope in addition to
       # files.content.write; see README "Backup retention".
       - name: Apply Dropbox backup retention policy
+        if: steps.already_backed_up.outputs.skip != 'true'
         env:
           DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
           DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
