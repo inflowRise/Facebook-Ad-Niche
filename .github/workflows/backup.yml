@@ -1,5 +1,12 @@
 name: Independent Repository Backup
 
+env:
+  BUNDLE_FILENAME_PREFIX: Facebook-Ad-Niche
+  SHORT_SHA_LENGTH: 12
+  MILESTONE_CODE_LINE_THRESHOLD: 200
+  DROPBOX_OAUTH_TOKEN_URL: https://api.dropboxapi.com/oauth2/token
+  DROPBOX_UPLOAD_URL: https://content.dropboxapi.com/2/files/upload
+
 on:
   schedule:
     # Daily at 02:17 UTC (08:17 Bangladesh time).
@@ -35,10 +42,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git bundle create "$RUNNER_TEMP/Facebook-Ad-Niche.bundle" --all
-          git bundle verify "$RUNNER_TEMP/Facebook-Ad-Niche.bundle"
+          git bundle create "$RUNNER_TEMP/$BUNDLE_FILENAME_PREFIX.bundle" --all
+          git bundle verify "$RUNNER_TEMP/$BUNDLE_FILENAME_PREFIX.bundle"
           timestamp="$(date -u +'%Y%m%dT%H%M%SZ')"
-          short_sha="${GITHUB_SHA::12}"
+          short_sha="${GITHUB_SHA:0:$SHORT_SHA_LENGTH}"
 
           # Milestone ("main version") detection: a backup earns the
           # -milestone suffix, and longer retention, when it lands a big
@@ -48,7 +55,7 @@ jobs:
           #   * HEAD or a merged commit subject starts with
           #     feat:/feature:/release:/milestone:, or
           #   * the change vs the first parent touches src/, main.py or
-          #     config/ by 200+ lines (docs-only merges do not qualify).
+          #     config/ by at least MILESTONE_CODE_LINE_THRESHOLD lines (docs-only merges do not qualify).
           is_milestone=false
           milestone_reason=""
           if [[ "$GITHUB_EVENT_NAME" != "schedule" ]]; then
@@ -66,7 +73,7 @@ jobs:
             elif git rev-parse -q --verify 'HEAD^' >/dev/null; then
               code_lines="$(git diff --numstat 'HEAD^' HEAD -- src main.py config \
                 | awk '{added += $1; deleted += $2} END {print added + deleted + 0}')"
-              if [[ "$code_lines" -ge 200 ]]; then
+              if [[ "$code_lines" -ge "$MILESTONE_CODE_LINE_THRESHOLD" ]]; then
                 is_milestone=true
                 milestone_reason="$code_lines changed lines in src/main.py/config"
               fi
@@ -78,9 +85,9 @@ jobs:
             suffix="-milestone"
             echo "Milestone backup: $milestone_reason"
           fi
-          filename="Facebook-Ad-Niche-${timestamp}-${short_sha}-run${GITHUB_RUN_ID}${suffix}.bundle"
+          filename="$BUNDLE_FILENAME_PREFIX-${timestamp}-${short_sha}-run${GITHUB_RUN_ID}${suffix}.bundle"
           echo "filename=$filename" >> "$GITHUB_OUTPUT"
-          echo "bundle_path=$RUNNER_TEMP/Facebook-Ad-Niche.bundle" >> "$GITHUB_OUTPUT"
+          echo "bundle_path=$RUNNER_TEMP/$BUNDLE_FILENAME_PREFIX.bundle" >> "$GITHUB_OUTPUT"
           echo "is_milestone=$is_milestone" >> "$GITHUB_OUTPUT"
 
       - name: Upload verified bundle to Dropbox
@@ -109,7 +116,7 @@ jobs:
             --output "$token_response_file" \
             --write-out '%{http_code}' \
             --user "$DROPBOX_APP_KEY:$DROPBOX_APP_SECRET" \
-            --request POST https://api.dropboxapi.com/oauth2/token \
+            --request POST "$DROPBOX_OAUTH_TOKEN_URL" \
             --data-urlencode grant_type=refresh_token \
             --data-urlencode "refresh_token=$DROPBOX_REFRESH_TOKEN")"
 
@@ -136,7 +143,7 @@ jobs:
           upload_status="$(curl --silent --show-error \
             --output "$upload_response_file" \
             --write-out '%{http_code}' \
-            --request POST https://content.dropboxapi.com/2/files/upload \
+            --request POST "$DROPBOX_UPLOAD_URL" \
             --header "Authorization: Bearer $access_token" \
             --header "Dropbox-API-Arg: $upload_arg" \
             --header "Content-Type: application/octet-stream" \
