@@ -1,5 +1,9 @@
 name: Opportunity Radar Daily Pipeline
 
+env:
+  PYTHON_VERSION: '3.11'
+  ARTIFACT_RETENTION_DAYS: 14
+
 on:
   schedule:
     # Runs daily at 06:00 UTC (12:00 PM local)
@@ -29,10 +33,10 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Python 3.11
+      - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ env.PYTHON_VERSION }}
           cache: 'pip'
 
       - name: Install Dependencies
@@ -44,19 +48,19 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID || '1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs' }}
-          GOOGLE_SHEET_WORKSHEET: ${{ secrets.GOOGLE_SHEET_WORKSHEET || 'FacebookAd' }}
-          GOOGLE_SHEET_FACEBOOK_WORKSHEET: 'FacebookAd'
-          GOOGLE_SHEET_TECH_WORKSHEET: 'Tech'
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID || vars.GOOGLE_SHEET_ID }}
+          GOOGLE_SHEET_WORKSHEET: ${{ secrets.GOOGLE_SHEET_WORKSHEET || vars.GOOGLE_SHEET_WORKSHEET }}
+          GOOGLE_SHEET_FACEBOOK_WORKSHEET: ${{ vars.GOOGLE_SHEET_FACEBOOK_WORKSHEET }}
+          GOOGLE_SHEET_TECH_WORKSHEET: ${{ vars.GOOGLE_SHEET_TECH_WORKSHEET }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          SMTP_HOST: ${{ secrets.SMTP_HOST || 'smtp.gmail.com' }}
-          SMTP_PORT: ${{ secrets.SMTP_PORT || '587' }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST || vars.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT || vars.SMTP_PORT }}
           SMTP_USER: ${{ secrets.SMTP_USER }}
           SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
-          MIN_NET_SCORE_ALERT: '5.0'
-          MAX_OPPORTUNITIES_PER_RUN: '15'
+          MIN_NET_SCORE_ALERT: ${{ vars.MIN_NET_SCORE_ALERT }}
+          MAX_OPPORTUNITIES_PER_RUN: ${{ vars.MAX_OPPORTUNITIES_PER_RUN }}
         run: |
           MODE_FLAG="--live"
           if [ "${{ inputs.dry_run }}" = "true" ]; then
@@ -72,4 +76,4 @@ jobs:
         with:
           name: radar-run-previews
           path: output/
-          retention-days: 14
+          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}
