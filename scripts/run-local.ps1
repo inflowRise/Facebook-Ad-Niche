@@ -140,11 +140,17 @@ try {
         -WorkingDirectory $RepoRoot -NoNewWindow -PassThru `
         -RedirectStandardOutput $StdoutFile -RedirectStandardError $StderrFile
 
+    # Windows PowerShell 5.1 quirk: with Start-Process -PassThru, the
+    # process handle must be cached before waiting or ExitCode stays
+    # $null after the process exits (and $null -ne 0 reads as failure).
+    $ProcessHandle = $Process.Handle
     $Finished = $Process.WaitForExit($RunTimeoutMinutes * 60 * 1000)
     if (-not $Finished) {
         $Process.Kill()
         throw "Run exceeded $RunTimeoutMinutes minutes and was stopped. Check whether it appended before timing out before re-running."
     }
+    $Process.WaitForExit()
+    $ExitCode = $Process.ExitCode
 
     foreach ($File in @($StdoutFile, $StderrFile)) {
         if (Test-Path $File) {
@@ -158,8 +164,11 @@ try {
         Where-Object { $_.FullName -ne $LogFile -and $_.LastWriteTime -lt (Get-Date).AddDays(-$LogRetentionDays) } |
         Remove-Item -Force
 
-    if ($Process.ExitCode -ne 0) {
-        throw "main.py exited with code $($Process.ExitCode). See $LogFile"
+    if ($null -eq $ExitCode) {
+        throw "main.py finished but its exit code could not be read. See $LogFile"
+    }
+    if ($ExitCode -ne 0) {
+        throw "main.py exited with code $ExitCode. See $LogFile"
     }
     Write-Log "Local run finished successfully. Log: $LogFile"
     exit 0
