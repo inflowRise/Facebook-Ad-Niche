@@ -181,7 +181,7 @@ Keep values out of this file. Relevant variable names include:
 
 ### GitHub Actions
 - `.github/workflows/test.yml` — Offline CI verification.
-- `.github/workflows/radar.yml` — Scheduled daily run and manual dispatch. Check the workflow file for current schedule and secret usage before changing it.
+- `.github/workflows/radar.yml` — Manual dispatch only, dry-run by default; no schedule in this public repository. Scheduled live runs happen from the owner's private deployment, which checks out `main` and injects the owner's secrets (see `AGENTS.md`, "Public code, private production deployment"). Check the workflow file for current secret usage before changing it.
 
 ## 6. Standard Verification Commands
 

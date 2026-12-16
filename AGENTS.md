@@ -77,8 +77,80 @@ this one on workflow, this file wins — stop and ask the owner.
   protection or secrets, or delete a branch, without the owner's
   explicit approval.
 - Never commit `.env` files, credentials, or API keys.
-- This repository is public. Keep personal deployment values out of
+
+## Public code, private production deployment
+
+- This repository is public and is the only copy of the codebase.
+  It contains the code, tests, documentation, generic defaults,
+  placeholder configuration (`.env.example`), a manual
+  dry-run-by-default radar workflow, the CI test workflow, and
+  the owner's repository-backup workflow. The backup workflow
+  stays in this public repository by owner decision; it is the
+  only scheduled run here, and it backs up code/history only,
+  never signals, results, or secrets.
+- It does not contain the owner's Google Sheet ID or link, API
+  keys, Google service-account JSON, email credentials, Dropbox
+  credentials, gathered signals, signal-cache state
+  (`data/cache/`), run output (`output/`), live results, or
+  the schedule and secrets for live production runs. Signal
+  collection, AI analysis, sheet appends, alerts, and any
+  stored signal/cache state belong to the private deployment
+  (or a local gitignored clone) — never commit cache or output
+  state here to make it persist. The cache mechanism (code)
+  is public so anyone can run their own copy; the cache state
+  (data) is private. The main/production cache lives in the
+  private deployment (its own Actions cache); a local clone is
+  a parallel development system, and its local cache is
+  disposable development state, not the production cache.
+  Cache state must stay structured and bounded: identity and
+  momentum metadata only (never raw titles, bodies, URLs, or
+  other noisy scraped content), pruned by retention window
+  and hard entry cap so it cannot grow bulky. Keep personal deployment values out of
   it: no personal Google Sheet IDs/links, account names, email
   addresses, or keys in code, docs, or workflow defaults. Such
-  values come only from environment variables or secrets in the
-  private deployment that runs the schedule.
+  values come only from a local gitignored `.env` /
+  `credentials.json`, or from secrets in the private deployment
+  described below. Do not name or link that private deployment
+  in this public repository.
+- The owner's scheduled live runs execute from a separate,
+  owner-managed private deployment (a thin private runner, not
+  a second copy of this code). On its schedule it checks out
+  this repository's `main` branch fresh, injects the owner's
+  secrets as environment variables, runs the pipeline, and
+  writes to the owner's Google Sheet. Its logs and artifacts
+  stay private. The runner is ephemeral: no local cache,
+  `output/`, `.env`, or `credentials.json` file persists
+  between runs unless the private deployment itself provides
+  private persistent storage for it (for example its own
+  Actions cache). Do not work around ephemerality by storing
+  state in this public repository.
+- Therefore merging to `main` is deploying: the next scheduled
+  private run uses the merged code automatically. Changes on
+  `develop` or in a local clone do not affect production until
+  they are merged to `main` with the owner's approval.
+- Agents developing locally do not need to clone, access, or
+  edit the private deployment, and must never ask for or handle
+  its secret values. They do need to design for it:
+  - If a change adds, renames, or makes required any
+    environment variable, secret, worksheet, dependency, or
+    runtime assumption, say so explicitly in the report and
+    pull request: the owner must update the private
+    deployment's secrets/workflow before that change merges
+    to `main`, or the scheduled run will fail or fall back to
+    mock behaviour. Update `README.md` and `.env.example` in
+    the same change.
+  - Code must run on a fresh Linux GitHub Actions runner
+    (Python 3.11, dependencies from `requirements.txt`): no
+    Windows-only paths, no interactive steps, and no reliance
+    on local cache or files when credentials are supplied via
+    environment variables such as
+    `GOOGLE_SERVICE_ACCOUNT_JSON`.
+  - Do not re-add a schedule, live-result artifact upload, or
+    personal defaults to the public workflows. The public
+    radar workflow is manual-only and defaults to dry-run, so
+    live findings are not exposed in public logs or artifacts.
+- Anyone else must be able to run their own copy with their
+  own Gemini/OpenRouter API key, their own Google Sheet and
+  service account, and their own optional email settings,
+  following `README.md`. Keep defaults generic and examples as
+  placeholders so that path keeps working.

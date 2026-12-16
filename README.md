@@ -1,16 +1,51 @@
 # 🎯 Opportunity Radar — Multi-Sector Niche Research
 
-> A portable, zero-cost, low-supervision autonomous radar designed to discover unsaturated e-commerce niche opportunities for **Facebook Ads** and high-leverage **AI/Tech advancements**. Runs locally on any PC (Windows, macOS, Linux) or automatically on **GitHub Actions**.
+> A portable, zero-cost, low-supervision autonomous radar designed to discover unsaturated e-commerce niche opportunities for **Facebook Ads** and high-leverage **AI/Tech advancements**. Runs locally on any PC (Windows, macOS, Linux), or automatically from your own private deployment with your own keys (see below).
 
 ---
 
 ## ⚡ Key Highlights
 
 - **Zero-Cost & Free-Tier First**: Leverages free public data feeds (Reddit JSON, Google Trends RSS, Meta Ad Library checks, Hacker News API, Product Hunt Atom, GitHub Trending) and free-tier AI APIs.
-- **Dual AI Scoring with Fallback**: Primary scoring via **Google AI Studio (Gemini 2.5 Flash)** with automatic fallback to **OpenRouter (`openrouter/free`)** and an offline deterministic rule-based engine.
+- **Dual AI Scoring with Fallback**: Primary scoring via **Google AI Studio (Gemini)** with automatic fallback to **OpenRouter** and an offline deterministic rule-based engine.
 - **Target Google Sheet Synchronization**: Automatically appends scored opportunities to the Google Sheet configured via the `GOOGLE_SHEET_ID` environment variable (no personal sheet ID is stored in this public repository).
 - **Daily Alert Digests**: Automated HTML & Plain-Text daily email digests with color-coded opportunity scores, hook angles, and direct competitor links.
 - **Dry-Run & Mock Test Mode**: Safe offline verification without spending API quota, sending emails, or writing to live sheets.
+
+---
+
+## 🌐 What Is (and Is Not) in This Public Repository
+
+This public repository is the only copy of the codebase, and anyone can run
+their own copy with **their own** API keys and **their own** Google Sheet
+(see Quickstart below).
+
+**In this repository:** the pipeline code, tests, documentation, generic
+defaults, placeholder configuration (`.env.example`), a manual
+dry-run-by-default radar workflow, the CI test workflow, and the owner's
+repository-backup workflow.
+
+**Not in this repository:** the owner's Google Sheet ID or link, Gemini /
+OpenRouter API keys, Google service-account JSON, email credentials,
+Dropbox credentials, gathered signals, signal-cache state (`data/cache/`,
+gitignored), run output (`output/`, gitignored), live results, and the
+schedule/secrets for live production runs. Signal collection, AI
+analysis, sheet appends, and stored signal/cache state all happen on the
+private side; only the cache mechanism (code) is public. The production
+cache lives in the private deployment's own Actions cache and stores
+structured identity/momentum metadata only — never raw titles, bodies,
+or URLs — pruned after `SIGNAL_CACHE_RETENTION_DAYS` (default 90) and
+capped at `SIGNAL_CACHE_MAX_ENTRIES` (default 5000), so it stays small.
+A local clone is a parallel development system; its local cache is
+disposable and is not the production cache. The one
+scheduled run in this public repository is the owner's code/history
+backup to Dropbox — it never contains signals, results, or secrets. The owner's scheduled live runs execute from a separate
+private deployment that checks out this repository's `main` branch, injects
+the owner's secrets as environment variables, and writes to the owner's
+sheet — so merging to `main` is what deploys a change to production.
+Your copy works the same way with your own secrets: locally via a
+gitignored `.env` and `credentials.json`, or in your own private
+deployment / fork via GitHub Actions secrets.
 
 ---
 
@@ -37,8 +72,9 @@ Opportunities are automatically routed into two separate tabs — **`FacebookAd`
 ## 📁 Repository Structure
 
 ```
-FBAds/
-├── .github/workflows/       # Daily radar and CI test workflows
+Opportunity-Radar/
+├── .github/workflows/       # Manual radar, CI test, and backup workflows
+├── .env.example             # Placeholder config — copy to .env with your own values
 ├── config/                 # Centralized configuration
 ├── data/                   # Offline mock signal dataset
 ├── output/                 # Local previews (gitignored)
@@ -72,35 +108,53 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Configure Environment (`.env`)
+### 2. Get Your Own API Key and Google Sheet
 
-If you already use this project on another PC, securely copy your existing `.env` file to the project root on this PC. Do not commit or share it publicly. For a fresh setup, create a file named `.env` in the project root and add the settings you need:
+You supply your own credentials; nothing personal is stored in this
+repository, and no key or sheet from the owner is needed (or available).
 
-```env
-GEMINI_API_KEY=your_gemini_api_key_here
-GEMINI_MODEL=gemini-2.5-flash
-OPENROUTER_API_KEY=your_openrouter_key_here
+1. **AI key:** create a Gemini API key in
+   [Google AI Studio](https://aistudio.google.com/apikey)
+   (an OpenRouter key works as an alternative/fallback). Without either
+   key, scoring falls back to the offline mock scorer.
+2. **Your Google Sheet:** create a blank spreadsheet in your own Google
+   account. Its ID is the part of the URL between `/d/` and `/edit`.
+   You do not need to create tabs or headers: the `FacebookAd` and
+   `Tech` tabs and their 11-column header rows are created
+   automatically on the first live run if they are missing.
+3. **Service account:** in [Google Cloud Console](https://console.cloud.google.com/),
+   create (or reuse) a project, enable the **Google Sheets API** and
+   **Google Drive API**, create a service account, and download a JSON
+   key for it. Save that file as `credentials.json` in the project root
+   (it is gitignored — never commit it).
+4. **Share the sheet:** share your spreadsheet with the service
+   account's `client_email` address (inside `credentials.json`) as
+   **Editor**. Without this step the run cannot write to your sheet.
 
-GOOGLE_SHEET_ID=your_google_sheet_id
-GOOGLE_SERVICE_ACCOUNT_FILE=credentials.json
+### 3. Configure Environment (`.env`)
 
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your_email@gmail.com
-SMTP_PASSWORD=your_app_password
-EMAIL_FROM=your_email@gmail.com
-EMAIL_TO=recipient@example.com
+Copy the placeholder template and fill in your own values:
+
+```bash
+cp .env.example .env   # Windows: copy .env.example .env
 ```
 
-Optional source-selection settings also live in `.env` and fall back to
-named defaults in `config/constants.py` / `config/settings.py`:
-`FACEBOOK_ADS_SUBREDDITS`, `REDDIT_POSTS_PER_SUBREDDIT`,
-`GOOGLE_TRENDS_GEO`, `GOOGLE_TRENDS_SIGNAL_LIMIT`,
-`HACKER_NEWS_SIGNAL_LIMIT`, `PRODUCT_HUNT_SIGNAL_LIMIT`,
-`GITHUB_TRENDING_SIGNAL_LIMIT`, `META_AD_LIBRARY_COUNTRY`, and
-`META_AD_LIBRARY_SEED_KEYWORDS`.
+Then edit `.env` — at minimum `GEMINI_API_KEY` (or
+`OPENROUTER_API_KEY`) and `GOOGLE_SHEET_ID`. Email digest settings
+(`SMTP_*`, `EMAIL_FROM`, `EMAIL_TO`) are optional; leave them unset to
+skip email. Optional source-selection settings also live in `.env` and
+fall back to named defaults in `config/constants.py` /
+`config/settings.py`: `FACEBOOK_ADS_SUBREDDITS`,
+`REDDIT_POSTS_PER_SUBREDDIT`, `GOOGLE_TRENDS_GEO`,
+`GOOGLE_TRENDS_SIGNAL_LIMIT`, `HACKER_NEWS_SIGNAL_LIMIT`,
+`PRODUCT_HUNT_SIGNAL_LIMIT`, `GITHUB_TRENDING_SIGNAL_LIMIT`,
+`META_AD_LIBRARY_COUNTRY`, and `META_AD_LIBRARY_SEED_KEYWORDS`.
 
-> **Google Service Account Note:** For local development, keep your service-account JSON in the gitignored `credentials.json` file. For GitHub Actions, store its contents in the `GOOGLE_SERVICE_ACCOUNT_JSON` repository secret.
+> **Google Service Account Note:** For local runs, keep your
+> service-account JSON in the gitignored `credentials.json` file. For
+> GitHub Actions, store its entire contents in the
+> `GOOGLE_SERVICE_ACCOUNT_JSON` repository secret instead. Never commit
+> or share `.env` or `credentials.json`.
 
 ---
 
@@ -134,9 +188,38 @@ python main.py --live
 
 ## ⚙️ GitHub Actions Automation
 
-The repository includes `.github/workflows/radar.yml` for the scheduled radar and `.github/workflows/test.yml` for CI verification.
+The public `.github/workflows/radar.yml` workflow is **manual-only and
+defaults to dry-run** — it has no schedule, so live findings are never
+exposed in public logs or artifacts. `.github/workflows/test.yml` is the
+CI verification workflow.
 
-Configure required credentials under **Settings → Secrets and variables → Actions**. Never put credentials in source files, commits, issues, or pull requests. The radar workflow is scheduled for **06:00 UTC** and can also be manually triggered from the Actions tab.
+The owner's scheduled live runs do not happen in this repository: a
+separate private deployment checks out `main`, injects the owner's
+secrets, and runs on its own schedule with private logs. To run your
+own scheduled copy, do the equivalent with your own credentials:
+
+- **Private runner (recommended):** create your own private repository
+  (or a private fork) whose workflow checks out this code and runs
+  `python main.py --live`, with your secrets configured under
+  **Settings → Secrets and variables → Actions**:
+  `GEMINI_API_KEY` (and/or `OPENROUTER_API_KEY`), `GOOGLE_SHEET_ID`,
+  `GOOGLE_SERVICE_ACCOUNT_JSON` (the entire contents of your
+  service-account JSON), plus optional `SMTP_*` / `EMAIL_FROM` /
+  `EMAIL_TO` for the digest.
+- **Or schedule locally** on your own PC (Task Scheduler / cron) with
+  your local `.env` and `credentials.json`.
+- If you fork this repository publicly and add a schedule to the fork,
+  understand that its Actions logs will be public too.
+
+Never put credentials in source files, commits, issues, or pull
+requests.
+
+> **Fork note — Dropbox backup:** `.github/workflows/backup.yml` is the
+> owner's repository-backup workflow and needs the owner's Dropbox
+> secrets. In your own fork, either configure your own
+> `DROPBOX_APP_KEY` / `DROPBOX_APP_SECRET` / `DROPBOX_REFRESH_TOKEN`
+> secrets or disable/delete that workflow, otherwise its scheduled and
+> push-triggered runs will fail in your fork.
 
 ---
 
@@ -174,7 +257,7 @@ A branch protection rule for `main` was created in GitHub on **2026-12-15** and 
 
 No approving review is required. This is a solo-maintained repository, and GitHub does not allow an author to approve their own PR. The repository owner can inspect and explicitly authorize an AI-assisted PR merge after required checks pass.
 
-The scheduled production workflow (`run-radar`) is not a required PR check.
+The manual radar workflow (`run-radar`) is not a required PR check; scheduled live production runs happen from the owner's private deployment, not from this public repository.
 
 ### Required CI check — verified
 

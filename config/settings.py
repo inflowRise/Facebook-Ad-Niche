@@ -26,6 +26,8 @@ from config.constants import (
     DEFAULT_REDDIT_POSTS_PER_SUBREDDIT,
     DEFAULT_REDDIT_USER_AGENT,
     DEFAULT_SERPAPI_DAILY_LIMIT,
+    DEFAULT_SIGNAL_CACHE_MAX_ENTRIES,
+    DEFAULT_SIGNAL_CACHE_RETENTION_DAYS,
     DEFAULT_SMTP_HOST,
     DEFAULT_SMTP_PORT,
     OUTPUT_DIR_NAME,
@@ -266,6 +268,19 @@ class Settings:
     serpapi_daily_limit: int = field(
         default_factory=lambda: _env_int(
             "SERPAPI_DAILY_LIMIT", DEFAULT_SERPAPI_DAILY_LIMIT
+        )
+    )
+
+    # Signal-cache bounds (structured metadata only; see src/cache.py).
+    signal_cache_retention_days: int = field(
+        default_factory=lambda: _env_int(
+            "SIGNAL_CACHE_RETENTION_DAYS",
+            DEFAULT_SIGNAL_CACHE_RETENTION_DAYS,
+        )
+    )
+    signal_cache_max_entries: int = field(
+        default_factory=lambda: _env_int(
+            "SIGNAL_CACHE_MAX_ENTRIES", DEFAULT_SIGNAL_CACHE_MAX_ENTRIES
         )
     )
 
