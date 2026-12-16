@@ -70,6 +70,17 @@ class CheckShaTests(unittest.TestCase):
         self.assertIsNone(retention.newest_bundle_for_sha([], "abc123abc123"))
 
 
+class WorkflowCheckStepTests(unittest.TestCase):
+    def test_check_exit_code_is_guarded_against_bash_e(self):
+        # Regression: the first live run failed because bash -e killed
+        # the step on the check's exit 10 ("not backed up yet") before
+        # the status could be read. The call must stay ||-guarded.
+        workflow = (Path(__file__).resolve().parent.parent
+                    / ".github" / "workflows" / "backup.yml").read_text()
+        self.assertIn('--check-sha12 "$short_sha" || check_status=$?',
+                      workflow)
+
+
 class SelectRetentionTests(unittest.TestCase):
     def test_running_window_and_caps(self):
         # 90 daily backups: keep latest 14 running plus weekly/monthly

@@ -60,9 +60,12 @@ jobs:
         run: |
           set -uo pipefail
           short_sha="${GITHUB_SHA:0:$SHORT_SHA_LENGTH}"
+          # Exit 10 means "not backed up yet", not an error. Guard the
+          # call with || so the runner's default bash -e does not kill
+          # the step before the status can be read.
+          check_status=0
           python3 .github/scripts/dropbox_retention.py \
-            --check-sha12 "$short_sha"
-          check_status=$?
+            --check-sha12 "$short_sha" || check_status=$?
           if [[ "$check_status" -eq 0 ]]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
