@@ -73,6 +73,21 @@ class NamedValuesTests(unittest.TestCase):
         self.assertEqual(settings.min_net_score_alert, 5.0)
         self.assertEqual(settings.max_opportunities_per_run, 15)
 
+    def test_google_sheet_id_has_no_public_default(self):
+        with patch.dict(os.environ, {}, clear=True):
+            settings = Settings()
+        self.assertIsNone(settings.google_sheet_id)
+
+        with patch.dict(os.environ, {"GOOGLE_SHEET_ID": ""}, clear=True):
+            settings = Settings()
+        self.assertIsNone(settings.google_sheet_id)
+
+        with patch.dict(
+            os.environ, {"GOOGLE_SHEET_ID": "example-sheet-id"}, clear=True
+        ):
+            settings = Settings()
+        self.assertEqual(settings.google_sheet_id, "example-sheet-id")
+
     def test_source_selection_can_be_overridden_by_environment(self):
         env = {
             "FACEBOOK_ADS_SUBREDDITS": "ExampleAds, PPC",

@@ -159,7 +159,7 @@ The project is developed alternately from two Windows PCs (institution PC and ho
 
 ### Configuration
 - `config/settings.py` — Loads local `.env`; do not store secret values in this context file.
-- Google Sheet ID and runtime defaults are configured in code or environment; verify the current source before changing assumptions.
+- The Google Sheet ID is deployment-specific: it comes only from the environment (`GOOGLE_SHEET_ID` in local `.env` or a private deployment's secrets), never from a default in this public repository. Without it, live runs fall back to mock sheet logging. Scheduled live runs with personal keys happen from a private deployment, not from this public repository.
 
 ### Pipeline Modules
 - `src/models.py` and `src/radar.py` — Data models and pipeline orchestration.

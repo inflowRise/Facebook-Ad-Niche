@@ -189,7 +189,7 @@ class GoogleSheetsClient(BaseSheetsLogger):
                 continue
 
             logger.info(
-                f"Appending {len(rows_to_append)} rows to Google Sheet [{self.sheet_id}] -> '{tab_name}'..."
+                f"Appending {len(rows_to_append)} rows to Google Sheet -> '{tab_name}'..."
             )
             ws.append_rows(rows_to_append, value_input_option=VALUE_INPUT_OPTION)
             new_end_row = len(existing_records) + len(rows_to_append)

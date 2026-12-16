@@ -36,7 +36,6 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = BASE_DIR / OUTPUT_DIR_NAME
 DATA_DIR = BASE_DIR / DATA_DIR_NAME
 ENV_FILENAME = ".env"
-DEFAULT_GOOGLE_SHEET_ID = "1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs"
 DEFAULT_GOOGLE_SERVICE_ACCOUNT_FILE = "credentials.json"
 TRUE_ENV_VALUES = ("true", "1", "yes")
 
@@ -180,11 +179,13 @@ class Settings:
         )
     )
 
-    # Google Sheets
-    google_sheet_id: str = field(
-        default_factory=lambda: _env_str(
-            "GOOGLE_SHEET_ID", DEFAULT_GOOGLE_SHEET_ID
-        )
+    # Google Sheets. The sheet ID is deployment-specific personal
+    # configuration: it comes only from the environment (local .env or
+    # a private deployment's secrets), never from a default in this
+    # public repository. Without it, live runs fall back to mock
+    # sheet logging.
+    google_sheet_id: Optional[str] = field(
+        default_factory=lambda: _env_str("GOOGLE_SHEET_ID")
     )
     google_sheet_worksheet: str = field(
         default_factory=lambda: _env_str(
