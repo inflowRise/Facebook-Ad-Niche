@@ -2,19 +2,16 @@ name: Opportunity Radar Daily Pipeline
 
 env:
   PYTHON_VERSION: '3.11'
-  ARTIFACT_RETENTION_DAYS: 14
 
 on:
-  schedule:
-    # Runs daily at 06:00 UTC (12:00 PM local)
-    - cron: '0 6 * * *'
+  # No schedule in this public repository: scheduled live runs happen from a private deployment with personal secrets. Manual runs here default to dry-run.
   workflow_dispatch:
     inputs:
       dry_run:
         description: 'Run in dry-run mode (does not write to live sheets or send live emails)'
         required: true
         type: boolean
-        default: false
+        default: true
       track:
         description: 'Track to execute'
         required: true
@@ -70,10 +67,3 @@ jobs:
           echo "Executing: python main.py $MODE_FLAG $TRACK_FLAG"
           python main.py $MODE_FLAG $TRACK_FLAG
 
-      - name: Upload Output Artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: radar-run-previews
-          path: output/
-          retention-days: ${{ env.ARTIFACT_RETENTION_DAYS }}

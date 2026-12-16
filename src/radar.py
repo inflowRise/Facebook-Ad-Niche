@@ -137,14 +137,18 @@ class OpportunityRadar:
             (settings.google_service_account_file and (settings.base_dir / settings.google_service_account_file).exists())
         )
 
-        if self.dry_run or not has_credentials:
-            if not has_credentials and not self.dry_run:
+        has_sheet_id = bool(settings.google_sheet_id)
+
+        if self.dry_run or not has_credentials or not has_sheet_id:
+            if not self.dry_run and not has_sheet_id:
+                logger.warning("GOOGLE_SHEET_ID is not configured. Forcing mock sheet logging.")
+            elif not has_credentials and not self.dry_run:
                 logger.warning("No Google Service Account credentials found. Forcing mock sheet logging.")
             logger.info("Executing Google Sheets logging in DRY-RUN / MOCK mode...")
             mock_logger = MockSheetsLogger()
             return mock_logger.append_opportunities(opportunities)
         else:
-            logger.info(f"Connecting to live Google Sheet [{settings.google_sheet_id}]...")
+            logger.info("Connecting to live Google Sheet...")
             sheets_client = GoogleSheetsClient(
                 sheet_id=settings.google_sheet_id,
                 worksheet_name=settings.google_sheet_worksheet,

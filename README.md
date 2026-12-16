@@ -8,7 +8,7 @@
 
 - **Zero-Cost & Free-Tier First**: Leverages free public data feeds (Reddit JSON, Google Trends RSS, Meta Ad Library checks, Hacker News API, Product Hunt Atom, GitHub Trending) and free-tier AI APIs.
 - **Dual AI Scoring with Fallback**: Primary scoring via **Google AI Studio (Gemini 2.5 Flash)** with automatic fallback to **OpenRouter (`openrouter/free`)** and an offline deterministic rule-based engine.
-- **Target Google Sheet Synchronization**: Automatically appends scored opportunities to the configured Google Sheet (`fbads01` / `1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs`).
+- **Target Google Sheet Synchronization**: Automatically appends scored opportunities to the Google Sheet configured via the `GOOGLE_SHEET_ID` environment variable (no personal sheet ID is stored in this public repository).
 - **Daily Alert Digests**: Automated HTML & Plain-Text daily email digests with color-coded opportunity scores, hook angles, and direct competitor links.
 - **Dry-Run & Mock Test Mode**: Safe offline verification without spending API quota, sending emails, or writing to live sheets.
 

@@ -77,3 +77,8 @@ this one on workflow, this file wins — stop and ask the owner.
   protection or secrets, or delete a branch, without the owner's
   explicit approval.
 - Never commit `.env` files, credentials, or API keys.
+- This repository is public. Keep personal deployment values out of
+  it: no personal Google Sheet IDs/links, account names, email
+  addresses, or keys in code, docs, or workflow defaults. Such
+  values come only from environment variables or secrets in the
+  private deployment that runs the schedule.
