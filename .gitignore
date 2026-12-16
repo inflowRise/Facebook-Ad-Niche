@@ -41,6 +41,7 @@ credentials.json
 output/
 data/cache/
 *.log
+logs/
 
 # IDEs
 .vscode/

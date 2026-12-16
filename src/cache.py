@@ -383,7 +383,7 @@ class SignalStateCache:
 
     Storage is pluggable: the default file backend keeps state in
     `data/cache/signal_state.json` (gitignored; in production this
-    state lives only in the private deployment, never in the public
+    state lives only in the owner's sheet/local files, never in the public
     repository), while the sheets backend keeps it in a machine-owned
     worksheet of the configured Google Sheet. See
     build_signal_state_cache().
@@ -506,7 +506,7 @@ def build_signal_state_cache(
     ``file`` (default) keeps state in the local gitignored cache file,
     which suits local runs and forks. ``sheets`` keeps it in the
     machine-owned signal-state worksheet of the configured Google
-    Sheet, which suits an ephemeral private deployment: no local file
+    Sheet, which suits a scheduled local run: no local file
     has to persist between runs. Explicit misconfiguration fails fast
     instead of silently falling back to disposable state.
     """

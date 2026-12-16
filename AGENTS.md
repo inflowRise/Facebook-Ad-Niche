@@ -78,11 +78,13 @@ this one on workflow, this file wins — stop and ask the owner.
   explicit approval.
 - Never commit `.env` files, credentials, or API keys.
 
-## Public code, private production deployment
+## Public code, local production run
 
 - This repository is public and is the only copy of the codebase.
   It contains the code, tests, documentation, generic defaults,
-  placeholder configuration (`.env.example`), a manual
+  placeholder configuration (`.env.example`), the local-run
+  scripts (`scripts/run-local.ps1`,
+  `scripts/register-local-task.ps1`), a manual
   dry-run-by-default radar workflow, the CI test workflow, and
   the owner's repository-backup workflow. The backup workflow
   stays in this public repository by owner decision; it is the
@@ -91,66 +93,64 @@ this one on workflow, this file wins — stop and ask the owner.
 - It does not contain the owner's Google Sheet ID or link, API
   keys, Google service-account JSON, email credentials, Dropbox
   credentials, gathered signals, signal-cache state
-  (`data/cache/`), run output (`output/`), live results, or
-  the schedule and secrets for live production runs. Signal
-  collection, AI analysis, sheet appends, alerts, and any
-  stored signal/cache state belong to the private deployment
-  (or a local gitignored clone) — never commit cache or output
-  state here to make it persist. The cache mechanism (code)
-  is public so anyone can run their own copy; the cache state
-  (data) is private. The main/production cache lives on the
-  private side: in the owner's Google Sheet (`SignalState` tab)
-  when the private deployment sets `SIGNAL_CACHE_BACKEND=sheets`,
-  otherwise in the private deployment's own Actions cache. The
-  `SignalState` tab is machine-owned — never edit, sort, or
-  repurpose it manually — dry-runs read state but never write it
-  on either backend, and a failed state read must disable saving
-  for that run rather than overwrite stored state. A local clone
-  is a parallel development system, and its local cache is
-  disposable development state, not the production cache.
-  Cache state must stay structured and bounded: identity and
-  momentum metadata only (never raw titles, bodies, URLs, or
-  other noisy scraped content), pruned by retention window
-  and hard entry cap so it cannot grow bulky. Keep personal deployment values out of
-  it: no personal Google Sheet IDs/links, account names, email
+  (`data/cache/`), run output (`output/`), or live results.
+  Signal collection, AI analysis, sheet appends, and alerts
+  happen on the owner's own machine; only the cache mechanism
+  (code) is public, never the cache state (data). Production
+  signal state lives in the owner's Google Sheet
+  (`SignalState` tab) via `SIGNAL_CACHE_BACKEND=sheets`, which
+  the local production runner forces; the local cache file is
+  disposable development state. The `SignalState` tab is
+  machine-owned — never edit, sort, or repurpose it manually —
+  dry-runs read state but never write it on either backend, and
+  a failed state read must disable saving for that run rather
+  than overwrite stored state. Cache state must stay structured
+  and bounded: identity and momentum metadata only (never raw
+  titles, bodies, URLs, or other noisy scraped content), pruned
+  by retention window and hard entry cap so it cannot grow
+  bulky. Keep personal values out of this repository: no
+  personal Google Sheet IDs/links, account names, email
   addresses, or keys in code, docs, or workflow defaults. Such
   values come only from a local gitignored `.env` /
-  `credentials.json`, or from secrets in the private deployment
-  described below. Do not name or link that private deployment
-  in this public repository.
-- The owner's scheduled live runs execute from a separate,
-  owner-managed private deployment (a thin private runner, not
-  a second copy of this code). On its schedule it checks out
-  this repository's `main` branch fresh, injects the owner's
-  secrets as environment variables, runs the pipeline, and
-  writes to the owner's Google Sheet. Its logs and artifacts
-  stay private. The runner is ephemeral: no local cache,
-  `output/`, `.env`, or `credentials.json` file persists
-  between runs unless the private deployment itself provides
-  private persistent storage for it (for example its own
-  Actions cache). Do not work around ephemerality by storing
-  state in this public repository.
-- Therefore merging to `main` is deploying: the next scheduled
-  private run uses the merged code automatically. Changes on
-  `develop` or in a local clone do not affect production until
-  they are merged to `main` with the owner's approval.
-- Agents developing locally do not need to clone, access, or
-  edit the private deployment, and must never ask for or handle
-  its secret values. They do need to design for it:
+  `credentials.json`.
+- The owner's scheduled live runs execute locally on the
+  owner's Windows PC, from a dedicated production worktree
+  checked out on `main`, separate from the development clone
+  on `develop`. Windows Task Scheduler runs
+  `scripts/run-local.ps1 -Live` daily; the script refuses a
+  dirty tree or a non-`main` branch, fast-forward pulls
+  `origin/main`, holds an exclusive lock, logs under `logs/`,
+  and forces the sheets cache backend. Therefore merging to
+  `main` is deploying: the next local scheduled run uses the
+  merged code automatically. Changes on `develop` do not
+  affect production until merged to `main` with the owner's
+  approval. Never run a live production run from the
+  development clone.
+- Platform intended use (owner rule): use each platform as it
+  is intended to be used. In particular, do not use CI
+  services (GitHub Actions or similar) as a scheduled
+  production runner, do not store application state in CI
+  caches/artifacts, and flag any proposal that would violate
+  or bend a platform's rules, terms, intended use, or
+  fair-use limits before building it. A future move to a
+  service intended for scheduled jobs (for example Google
+  Cloud Run Jobs) is acceptable; moving the same practice to
+  another CI service is not.
+- Agents developing locally must never ask for or handle the
+  owner's secret values. They do need to design for the local
+  production run:
   - If a change adds, renames, or makes required any
     environment variable, secret, worksheet, dependency, or
     runtime assumption, say so explicitly in the report and
-    pull request: the owner must update the private
-    deployment's secrets/workflow before that change merges
-    to `main`, or the scheduled run will fail or fall back to
-    mock behaviour. Update `README.md` and `.env.example` in
-    the same change.
-  - Code must run on a fresh Linux GitHub Actions runner
-    (Python 3.11, dependencies from `requirements.txt`): no
-    Windows-only paths, no interactive steps, and no reliance
-    on local cache or files when credentials are supplied via
-    environment variables such as
-    `GOOGLE_SERVICE_ACCOUNT_JSON`.
+    pull request: the owner must update the production
+    worktree's `.env` before that change merges to `main`, or
+    the scheduled local run will fail or fall back to mock
+    behaviour. Update `README.md` and `.env.example` in the
+    same change.
+  - Code must run on the owner's Windows PC (Python 3.11,
+    dependencies from `requirements.txt`) and in the CI test
+    workflow: no interactive steps in the pipeline, and no
+    reliance on development-clone files.
   - Do not re-add a schedule, live-result artifact upload, or
     personal defaults to the public workflows. The public
     radar workflow is manual-only and defaults to dry-run, so
@@ -158,5 +158,6 @@ this one on workflow, this file wins — stop and ask the owner.
 - Anyone else must be able to run their own copy with their
   own Gemini/OpenRouter API key, their own Google Sheet and
   service account, and their own optional email settings,
-  following `README.md`. Keep defaults generic and examples as
-  placeholders so that path keeps working.
+  following `README.md` — locally on a schedule, or on a
+  service intended for scheduled jobs. Keep defaults generic
+  and examples as placeholders so that path keeps working.

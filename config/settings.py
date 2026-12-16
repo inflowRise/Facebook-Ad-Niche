@@ -184,8 +184,8 @@ class Settings:
     )
 
     # Google Sheets. The sheet ID is deployment-specific personal
-    # configuration: it comes only from the environment (local .env or
-    # a private deployment's secrets), never from a default in this
+    # configuration: it comes only from the environment (the local
+    # gitignored .env), never from a default in this
     # public repository. Without it, live runs fall back to mock
     # sheet logging.
     google_sheet_id: Optional[str] = field(
@@ -283,9 +283,9 @@ class Settings:
 
     # Signal-cache backend and bounds (structured metadata only; see
     # src/cache.py). The file backend is the default for local runs and
-    # forks; an ephemeral private deployment can select the sheets
-    # backend so state persists in its own Google Sheet instead of a
-    # local file that would not survive between runs.
+    # forks; the local production runner selects the sheets
+    # backend so production state persists in the owner's Google
+    # Sheet and the local cache file stays disposable.
     signal_cache_backend: str = field(
         default_factory=lambda: _env_str(
             "SIGNAL_CACHE_BACKEND", DEFAULT_SIGNAL_CACHE_BACKEND
