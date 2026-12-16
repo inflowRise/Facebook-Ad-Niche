@@ -1,6 +1,6 @@
 # 🎯 Opportunity Radar — Multi-Sector Niche Research
 
-> A portable, zero-cost, low-supervision autonomous radar designed to discover unsaturated e-commerce niche opportunities for **Facebook Ads** and high-leverage **AI/Tech advancements**. Runs locally on any PC (Windows, macOS, Linux), or automatically from your own private deployment with your own keys (see below).
+> A portable, zero-cost, low-supervision autonomous radar designed to discover unsaturated e-commerce niche opportunities for **Facebook Ads** and high-leverage **AI/Tech advancements**. Runs locally on any PC (Windows, macOS, Linux) with your own keys, on a daily local schedule if you want it automatic (see below).
 
 ---
 
@@ -28,24 +28,34 @@ repository-backup workflow.
 **Not in this repository:** the owner's Google Sheet ID or link, Gemini /
 OpenRouter API keys, Google service-account JSON, email credentials,
 Dropbox credentials, gathered signals, signal-cache state (`data/cache/`,
-gitignored), run output (`output/`, gitignored), live results, and the
-schedule/secrets for live production runs. Signal collection, AI
-analysis, sheet appends, and stored signal/cache state all happen on the
-private side; only the cache mechanism (code) is public. The production
-cache lives in the private deployment's own Actions cache and stores
-structured identity/momentum metadata only — never raw titles, bodies,
-or URLs — pruned after `SIGNAL_CACHE_RETENTION_DAYS` (default 90) and
-capped at `SIGNAL_CACHE_MAX_ENTRIES` (default 5000), so it stays small.
-A local clone is a parallel development system; its local cache is
-disposable and is not the production cache. The one
-scheduled run in this public repository is the owner's code/history
-backup to Dropbox — it never contains signals, results, or secrets. The owner's scheduled live runs execute from a separate
-private deployment that checks out this repository's `main` branch, injects
-the owner's secrets as environment variables, and writes to the owner's
-sheet — so merging to `main` is what deploys a change to production.
-Your copy works the same way with your own secrets: locally via a
-gitignored `.env` and `credentials.json`, or in your own private
-deployment / fork via GitHub Actions secrets.
+gitignored), run output (`output/`, gitignored), or live results. Signal
+collection, AI analysis, and sheet appends all happen on the owner's own
+machine; only the cache mechanism (code) is public, never the state. The cache
+stores structured identity/momentum metadata only — never raw titles,
+bodies, or URLs — pruned after `SIGNAL_CACHE_RETENTION_DAYS` (default
+90) and capped at `SIGNAL_CACHE_MAX_ENTRIES` (default 5000), so it
+stays small. Its backend is selectable with `SIGNAL_CACHE_BACKEND`:
+`file` (default) keeps state in the local gitignored
+`data/cache/signal_state.json`, while `sheets` keeps it in a
+machine-owned `SignalState` tab of the configured Google Sheet — the
+backend the local production runner uses, so production state lives in
+the owner's own sheet and the local cache file stays disposable. The `SignalState` tab is created on
+the first live run, carries warning-only protection, and must not be
+edited or sorted manually; dry-runs read it but never write it, and a
+failed read disables saving for that run rather than overwriting
+stored state. Switching from `file` to `sheets` seeds the tab from the
+existing cache file on the first live run if that file is present, so
+momentum history carries over.
+The development clone's local cache is disposable and is not the
+production cache. The one scheduled run in this public repository is
+the owner's code/history backup to Dropbox — it never contains
+signals, results, or secrets. The owner's scheduled live runs execute
+locally on the owner's Windows PC, from a dedicated production
+worktree checked out on `main` (separate from the development clone),
+via Windows Task Scheduler and `scripts/run-local.ps1` — so merging
+to `main` is what deploys a change to the next local run. Your copy
+works the same way with your own secrets in a gitignored `.env` and
+`credentials.json`.
 
 ---
 
@@ -79,6 +89,7 @@ Opportunity-Radar/
 ├── data/                   # Offline mock signal dataset
 ├── output/                 # Local previews (gitignored)
 ├── src/                    # Scrapers, scoring, Sheets, alerting
+├── scripts/                # Local production runner + Task Scheduler registration
 ├── AGENTS.md               # Authoritative workflow rules for IDEs & AI assistants
 ├── CLAUDE.md / GEMINI.md   # One-line bridges to AGENTS.md
 ├── context.md              # Portable project context & verified state
@@ -186,30 +197,63 @@ python main.py --live
 
 ---
 
-## ⚙️ GitHub Actions Automation
+## ⚙️ Scheduling: Local Production Run
 
-The public `.github/workflows/radar.yml` workflow is **manual-only and
-defaults to dry-run** — it has no schedule, so live findings are never
-exposed in public logs or artifacts. `.github/workflows/test.yml` is the
-CI verification workflow.
+The owner's daily live run executes **locally on Windows**, not in
+CI. Using a CI service as a scheduled production runner is outside
+what those platforms are intended for, so this project does not do
+it — and neither should your copy. The public
+`.github/workflows/radar.yml` workflow is **manual-only and defaults
+to dry-run**, and `.github/workflows/test.yml` is CI verification
+only.
 
-The owner's scheduled live runs do not happen in this repository: a
-separate private deployment checks out `main`, injects the owner's
-secrets, and runs on its own schedule with private logs. To run your
-own scheduled copy, do the equivalent with your own credentials:
+Local production setup (Windows):
 
-- **Private runner (recommended):** create your own private repository
-  (or a private fork) whose workflow checks out this code and runs
-  `python main.py --live`, with your secrets configured under
-  **Settings → Secrets and variables → Actions**:
-  `GEMINI_API_KEY` (and/or `OPENROUTER_API_KEY`), `GOOGLE_SHEET_ID`,
-  `GOOGLE_SERVICE_ACCOUNT_JSON` (the entire contents of your
-  service-account JSON), plus optional `SMTP_*` / `EMAIL_FROM` /
-  `EMAIL_TO` for the digest.
-- **Or schedule locally** on your own PC (Task Scheduler / cron) with
-  your local `.env` and `credentials.json`.
-- If you fork this repository publicly and add a schedule to the fork,
-  understand that its Actions logs will be public too.
+1. Keep development in your normal clone on `develop`. Create a
+   separate production worktree checked out on `main`, for example
+   next to the development clone:
+
+   ```powershell
+   git worktree add ..\Opportunity-Radar-prod main
+   ```
+
+2. Copy your gitignored `.env` and `credentials.json` from the
+   development clone into the production worktree. Never commit
+   them. In that `.env`, the production runner forces
+   `SIGNAL_CACHE_BACKEND=sheets`, so signal state lives in the
+   machine-owned `SignalState` tab of your Google Sheet (created on
+   the first live run; do not edit it manually).
+3. Verify with a dry-run — this reads state but writes nothing:
+
+   ```powershell
+   cd ..\Opportunity-Radar-prod
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\run-local.ps1 -DryRun
+   ```
+
+4. Register the daily schedule (12:00 local time by default):
+
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\register-local-task.ps1
+   ```
+
+   The task wakes the PC from sleep, catches up once if the PC was
+   off at the scheduled time, never overlaps itself, and does not
+   auto-restart after a failure (check the log under `logs/`
+   before re-running, so rows are never appended twice). It runs
+   only while you are logged on, and a fully shut-down PC cannot
+   be woken — the catch-up run happens when you next turn it on.
+
+`scripts/run-local.ps1` refuses a dirty tree or a non-`main` branch
+for live runs, fast-forward pulls `origin/main`, creates `.venv` if
+needed, reinstalls dependencies only when `requirements.txt`
+changes, holds an exclusive lock, logs to `logs/`, and stops a hung
+run after 30 minutes.
+
+On macOS/Linux, schedule `python main.py --live` with cron or
+launchd from a `main` checkout, with `SIGNAL_CACHE_BACKEND=sheets`
+in your `.env`. If you later outgrow a home PC, move the job to a
+service intended for scheduled workloads (for example Google Cloud
+Run Jobs) with your own keys — not to a CI scheduler.
 
 Never put credentials in source files, commits, issues, or pull
 requests.
@@ -257,7 +301,7 @@ A branch protection rule for `main` was created in GitHub on **2026-12-15** and 
 
 No approving review is required. This is a solo-maintained repository, and GitHub does not allow an author to approve their own PR. The repository owner can inspect and explicitly authorize an AI-assisted PR merge after required checks pass.
 
-The manual radar workflow (`run-radar`) is not a required PR check; scheduled live production runs happen from the owner's private deployment, not from this public repository.
+The manual radar workflow (`run-radar`) is not a required PR check; scheduled live production runs happen locally on the owner's PC (see Scheduling above), not in GitHub Actions.
 
 ### Required CI check — verified
 

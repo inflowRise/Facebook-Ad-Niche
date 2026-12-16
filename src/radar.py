@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from src.models import RawSignal, Opportunity, RadarReport
-from src.cache import SignalStateCache
+from src.cache import build_signal_state_cache
 from src.scrapers import (
     RedditScraper,
     GoogleTrendsScraper,
@@ -44,6 +44,32 @@ class OpportunityRadar:
         self.mock_mode = mock_mode
         self.tracks = tracks or settings.tracks
         self.scoring_engine = OpportunityScoringEngine(force_mock=self.mock_mode)
+        self._sheets_client: Optional[GoogleSheetsClient] = None
+
+    def _has_live_sheet_config(self) -> bool:
+        """True when a sheet ID and service-account credentials exist."""
+        has_credentials = bool(settings.google_service_account_json) or (
+            settings.google_service_account_file
+            and (settings.base_dir / settings.google_service_account_file).exists()
+        )
+        return bool(settings.google_sheet_id) and has_credentials
+
+    def _get_sheets_client(self) -> GoogleSheetsClient:
+        """Shared live Sheets client for signal state and opportunity rows."""
+        if self._sheets_client is None:
+            self._sheets_client = GoogleSheetsClient(
+                sheet_id=settings.google_sheet_id,
+                worksheet_name=settings.google_sheet_worksheet,
+                service_account_file=settings.google_service_account_file,
+                service_account_json=settings.google_service_account_json,
+                track_worksheets={
+                    TRACK_LABEL_FACEBOOK_ADS: settings.google_sheet_facebook_worksheet,
+                    TRACK_FACEBOOK_ADS: settings.google_sheet_facebook_worksheet,
+                    TRACK_LABEL_AI_TECH: settings.google_sheet_tech_worksheet,
+                    TRACK_AI_TECH: settings.google_sheet_tech_worksheet,
+                },
+            )
+        return self._sheets_client
 
     def collect_signals(self) -> List[RawSignal]:
         """Collects raw signals from configured sources or mock dataset."""
@@ -105,8 +131,17 @@ class OpportunityRadar:
             signals.extend(gh.run())
 
         if not self.mock_mode:
-            cache = SignalStateCache()
-            signals = cache.update_and_deduplicate(signals, persist=True)
+            # Dry-runs read stored state (for realistic momentum) but
+            # never write it back, whichever backend is configured.
+            sheets_client = (
+                self._get_sheets_client()
+                if self._has_live_sheet_config()
+                else None
+            )
+            cache = build_signal_state_cache(sheets_client=sheets_client)
+            signals = cache.update_and_deduplicate(
+                signals, persist=not self.dry_run
+            )
 
         logger.info(f"Total raw signals gathered: {len(signals)}")
         return signals
@@ -131,37 +166,20 @@ class OpportunityRadar:
         if not opportunities:
             return 0
 
-        # Check whether live credentials exist
-        has_credentials = (
-            bool(settings.google_service_account_json) or
-            (settings.google_service_account_file and (settings.base_dir / settings.google_service_account_file).exists())
-        )
-
         has_sheet_id = bool(settings.google_sheet_id)
+        has_live_sheet_config = self._has_live_sheet_config()
 
-        if self.dry_run or not has_credentials or not has_sheet_id:
+        if self.dry_run or not has_live_sheet_config:
             if not self.dry_run and not has_sheet_id:
                 logger.warning("GOOGLE_SHEET_ID is not configured. Forcing mock sheet logging.")
-            elif not has_credentials and not self.dry_run:
+            elif not has_live_sheet_config and not self.dry_run:
                 logger.warning("No Google Service Account credentials found. Forcing mock sheet logging.")
             logger.info("Executing Google Sheets logging in DRY-RUN / MOCK mode...")
             mock_logger = MockSheetsLogger()
             return mock_logger.append_opportunities(opportunities)
         else:
             logger.info("Connecting to live Google Sheet...")
-            sheets_client = GoogleSheetsClient(
-                sheet_id=settings.google_sheet_id,
-                worksheet_name=settings.google_sheet_worksheet,
-                service_account_file=settings.google_service_account_file,
-                service_account_json=settings.google_service_account_json,
-                track_worksheets={
-                    TRACK_LABEL_FACEBOOK_ADS: settings.google_sheet_facebook_worksheet,
-                    TRACK_FACEBOOK_ADS: settings.google_sheet_facebook_worksheet,
-                    TRACK_LABEL_AI_TECH: settings.google_sheet_tech_worksheet,
-                    TRACK_AI_TECH: settings.google_sheet_tech_worksheet,
-                },
-            )
-            return sheets_client.append_opportunities(opportunities)
+            return self._get_sheets_client().append_opportunities(opportunities)
 
     def dispatch_alerts(self, opportunities: List[Opportunity], force_send: bool = False) -> bool:
         """Dispatches email digest alert (and updates opp.alert_sent flag)."""

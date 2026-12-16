@@ -159,12 +159,14 @@ The project is developed alternately from two Windows PCs (institution PC and ho
 
 ### Configuration
 - `config/settings.py` — Loads local `.env`; do not store secret values in this context file.
-- The Google Sheet ID is deployment-specific: it comes only from the environment (`GOOGLE_SHEET_ID` in local `.env` or a private deployment's secrets), never from a default in this public repository. Without it, live runs fall back to mock sheet logging. Scheduled live runs with personal keys happen from a private deployment, not from this public repository.
+- The Google Sheet ID is deployment-specific: it comes only from the environment (`GOOGLE_SHEET_ID` in the local gitignored `.env`), never from a default in this public repository. Without it, live runs fall back to mock sheet logging. Scheduled live runs with personal keys happen locally on the owner's Windows PC (production worktree on `main`, Windows Task Scheduler, `scripts/run-local.ps1`), not in GitHub Actions — CI is not used as a production scheduler (owner platform-intended-use rule, see `AGENTS.md`).
+- Signal-cache backend (`SIGNAL_CACHE_BACKEND`): `file` (default) stores structured state in gitignored `data/cache/signal_state.json`; `sheets` stores it in the machine-owned `SignalState` tab (`GOOGLE_SHEET_SIGNAL_STATE_WORKSHEET`) of the configured sheet; the local production runner forces this backend so production state lives in the sheet and the local cache file stays disposable. Dry-runs read state but never write it; a failed sheets read disables saving for that run instead of overwriting stored state; first sheets live run seeds from an existing cache file if present.
 
 ### Pipeline Modules
 - `src/models.py` and `src/radar.py` — Data models and pipeline orchestration.
 - `src/scrapers/` — Public-signal collectors (Reddit, Google Trends, Meta Ad Library, Hacker News, Product Hunt, GitHub Trending).
 - `src/scoring/` — Gemini primary scorer, OpenRouter fallback, and deterministic mock scorer.
+- `src/cache.py` — Structured, bounded signal-state cache with file (default) and Google Sheets (`SignalState` tab) backends.
 - `src/sheets/` — Google Sheets schema, live client, and mock client.
 - `src/alerting/` — Email notifier and optional Telegram / Signal stubs. WhatsApp is intentionally disabled/omitted.
 
@@ -173,7 +175,8 @@ The project is developed alternately from two Windows PCs (institution PC and ho
 Keep values out of this file. Relevant variable names include:
 
 - AI: `GEMINI_API_KEY`, `GEMINI_MODEL`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`
-- Google Sheets: `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_WORKSHEET`, `GOOGLE_SERVICE_ACCOUNT_FILE`, `GOOGLE_SERVICE_ACCOUNT_JSON`
+- Google Sheets: `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_WORKSHEET`, `GOOGLE_SHEET_FACEBOOK_WORKSHEET`, `GOOGLE_SHEET_TECH_WORKSHEET`, `GOOGLE_SHEET_SIGNAL_STATE_WORKSHEET`, `GOOGLE_SERVICE_ACCOUNT_FILE`, `GOOGLE_SERVICE_ACCOUNT_JSON`
+- Signal cache: `SIGNAL_CACHE_BACKEND` (`file` default, or `sheets`), `SIGNAL_CACHE_RETENTION_DAYS`, `SIGNAL_CACHE_MAX_ENTRIES`
 - Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_TO`
 - Pipeline: `RADAR_TRACKS`, `MIN_NET_SCORE_ALERT`, `MAX_OPPORTUNITIES_PER_RUN`, `DRY_RUN`, `MOCK_MODE`
 - Source selection: `FACEBOOK_ADS_SUBREDDITS`, `REDDIT_POSTS_PER_SUBREDDIT`, `GOOGLE_TRENDS_GEO`, `GOOGLE_TRENDS_SIGNAL_LIMIT`, `HACKER_NEWS_SIGNAL_LIMIT`, `PRODUCT_HUNT_SIGNAL_LIMIT`, `GITHUB_TRENDING_SIGNAL_LIMIT`, `META_AD_LIBRARY_COUNTRY`, `META_AD_LIBRARY_SEED_KEYWORDS`
@@ -181,7 +184,8 @@ Keep values out of this file. Relevant variable names include:
 
 ### GitHub Actions
 - `.github/workflows/test.yml` — Offline CI verification.
-- `.github/workflows/radar.yml` — Manual dispatch only, dry-run by default; no schedule in this public repository. Scheduled live runs happen from the owner's private deployment, which checks out `main` and injects the owner's secrets (see `AGENTS.md`, "Public code, private production deployment"). Check the workflow file for current secret usage before changing it.
+- `.github/workflows/radar.yml` — Manual dispatch only, dry-run by default; no schedule in this public repository. Scheduled live runs happen locally on the owner's PC from a `main` production worktree (see `AGENTS.md`, "Public code, local production run").
+- `scripts/run-local.ps1` — Local production runner (lock, log, fast-forward pull of `main`, sheets cache backend, timeout). `scripts/register-local-task.ps1` — registers the daily Windows Task Scheduler task (wake from sleep, catch up if missed, no overlap, no auto-restart).
 
 ## 6. Standard Verification Commands
 

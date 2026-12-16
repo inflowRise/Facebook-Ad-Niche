@@ -1,7 +1,7 @@
 import json
 from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 import gspread
 from google.oauth2.service_account import Credentials
 from src.sheets.base import (
@@ -85,8 +85,14 @@ class GoogleSheetsClient(BaseSheetsLogger):
         self.spreadsheet = self.client.open_by_key(self.sheet_id)
         self._worksheets.clear()
 
-    def _get_worksheet(self, title: str) -> gspread.Worksheet:
-        """Opens or creates the named worksheet and ensures its 11-column header row."""
+    def open_worksheet_if_exists(
+        self, title: str
+    ) -> Optional[gspread.Worksheet]:
+        """Opens the named worksheet without creating or modifying it.
+
+        Returns None when the worksheet does not exist yet, so read-only
+        callers (such as a dry-run loading signal state) never write.
+        """
         if not self.spreadsheet:
             self.connect()
 
@@ -96,11 +102,38 @@ class GoogleSheetsClient(BaseSheetsLogger):
         try:
             ws = self.spreadsheet.worksheet(title)
         except gspread.exceptions.WorksheetNotFound:
-            logger.info(f"Worksheet '{title}' not found. Creating it...")
-            ws = self.spreadsheet.add_worksheet(title=title, rows=NEW_WORKSHEET_ROW_COUNT, cols=NEW_WORKSHEET_COLUMN_COUNT)
+            return None
 
-        self._ensure_headers(ws)
         self._worksheets[title] = ws
+        return ws
+
+    def get_or_create_worksheet(
+        self,
+        title: str,
+        rows: int = NEW_WORKSHEET_ROW_COUNT,
+        cols: int = NEW_WORKSHEET_COLUMN_COUNT,
+    ) -> Tuple[gspread.Worksheet, bool]:
+        """Opens the named worksheet, creating it if needed.
+
+        Returns the worksheet and whether it was just created. Unlike
+        _get_worksheet this does not impose the opportunity header row,
+        so machine-owned tabs with their own layout can use it.
+        """
+        existing = self.open_worksheet_if_exists(title)
+        if existing is not None:
+            return existing, False
+
+        logger.info(f"Worksheet '{title}' not found. Creating it...")
+        ws = self.spreadsheet.add_worksheet(title=title, rows=rows, cols=cols)
+        self._worksheets[title] = ws
+        return ws, True
+
+    def _get_worksheet(self, title: str) -> gspread.Worksheet:
+        """Opens or creates the named worksheet and ensures its 11-column header row."""
+        if title in self._worksheets:
+            return self._worksheets[title]
+        ws, _created = self.get_or_create_worksheet(title)
+        self._ensure_headers(ws)
         return ws
 
     def _ensure_headers(self, worksheet: gspread.Worksheet):
