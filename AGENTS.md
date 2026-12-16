@@ -14,6 +14,12 @@ this one on workflow, this file wins — stop and ask the owner.
   first (or on a short-lived feature branch created from `develop`
   for substantial work, merged back into `develop` after testing).
 - Only `main` and `develop` are long-lived branches.
+- Pushing to `develop` does not require the owner's approval.
+  Do the work, test it, push to `develop`, and report what was
+  pushed. Ask the owner only in the case of `main` — before
+  merging a pull request into `main` — and for the other
+  owner-approval items below (deleting a branch, changing
+  branch protection or secrets).
 - At session start: `git fetch origin`, switch to `develop`, and
   `git pull --ff-only`. If there are uncommitted changes you did
   not make, stop and report them — never stash, reset, or overwrite
