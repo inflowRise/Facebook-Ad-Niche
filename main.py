@@ -1,6 +1,7 @@
 import argparse
 import sys
 import logging
+from config.constants import ALL_TRACKS, TRACK_CHOICE_ALL
 from config.settings import settings
 from src.radar import OpportunityRadar
 
@@ -9,7 +10,8 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     handlers=[logging.StreamHandler(sys.stdout)]
 )
-logger = logging.getLogger("OpportunityRadar.CLI")
+CLI_LOGGER_NAME = "OpportunityRadar.CLI"
+logger = logging.getLogger(CLI_LOGGER_NAME)
 
 
 def parse_args():
@@ -35,7 +37,7 @@ def parse_args():
     parser.add_argument(
         "--track",
         type=str,
-        choices=["all", "facebook_ads", "ai_tech"],
+        choices=[TRACK_CHOICE_ALL, *ALL_TRACKS],
         default=None,
         help="Specific track to scan. Defaults to configured RADAR_TRACKS."
     )
@@ -67,8 +69,8 @@ def main():
     mock_mode = args.mock or settings.mock_mode
 
     # Tracks configuration
-    if args.track == "all":
-        tracks = ["facebook_ads", "ai_tech"]
+    if args.track == TRACK_CHOICE_ALL:
+        tracks = list(ALL_TRACKS)
     elif args.track:
         tracks = [args.track]
     else:

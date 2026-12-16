@@ -6,7 +6,25 @@ from typing import List, Optional
 from pathlib import Path
 from src.alerting.base import BaseNotifier, logger
 from src.models import Opportunity
+from config.constants import (
+    EMAIL_PREVIEW_FILENAME,
+    ISO_DATE_FORMAT,
+    TEXT_ENCODING,
+    TRACK_LABEL_FACEBOOK_ADS,
+)
 from config.settings import settings
+
+
+SMTP_SSL_PORT = 465
+SMTP_TIMEOUT_SECONDS = 20
+PLAIN_TEXT_SEPARATOR_WIDTH = 50
+HIGH_NET_SCORE_THRESHOLD = 7.0
+HIGH_SCORE_COLOR = "#10b981"
+DEFAULT_SCORE_COLOR = "#3b82f6"
+FACEBOOK_TRACK_BADGE_BACKGROUND = "#f3f4f6"
+FACEBOOK_TRACK_BADGE_COLOR = "#1f2937"
+TECH_TRACK_BADGE_BACKGROUND = "#eff6ff"
+TECH_TRACK_BADGE_COLOR = "#1d4ed8"
 
 
 class EmailNotifier(BaseNotifier):
@@ -34,16 +52,16 @@ class EmailNotifier(BaseNotifier):
             logger.info("No opportunities to send in email digest.")
             return False
 
-        today_str = datetime.utcnow().strftime("%Y-%m-%d")
+        today_str = datetime.utcnow().strftime(ISO_DATE_FORMAT)
         subject = f"🎯 Radar Digest: {len(opportunities)} New Opportunities Found ({today_str})"
 
         html_body = self._build_html_template(opportunities, today_str)
         text_body = self._build_plain_text_template(opportunities, today_str)
 
         # In dry run mode, always save HTML preview locally
-        preview_path = settings.output_dir / "latest_email_preview.html"
+        preview_path = settings.output_dir / EMAIL_PREVIEW_FILENAME
         settings.output_dir.mkdir(parents=True, exist_ok=True)
-        with open(preview_path, "w", encoding="utf-8") as f:
+        with open(preview_path, "w", encoding=TEXT_ENCODING) as f:
             f.write(html_body)
         logger.info(f"[EmailPreview] Generated local email HTML preview at: {preview_path}")
 
@@ -65,10 +83,10 @@ class EmailNotifier(BaseNotifier):
             msg.attach(MIMEText(html_body, "html"))
 
             logger.info(f"Connecting to SMTP server {self.smtp_host}:{self.smtp_port}...")
-            if self.smtp_port == 465:
-                server = smtplib.SMTP_SSL(self.smtp_host, self.smtp_port, timeout=20)
+            if self.smtp_port == SMTP_SSL_PORT:
+                server = smtplib.SMTP_SSL(self.smtp_host, self.smtp_port, timeout=SMTP_TIMEOUT_SECONDS)
             else:
-                server = smtplib.SMTP(self.smtp_host, self.smtp_port, timeout=20)
+                server = smtplib.SMTP(self.smtp_host, self.smtp_port, timeout=SMTP_TIMEOUT_SECONDS)
                 server.starttls()
 
             server.login(self.smtp_user, self.smtp_password)
@@ -86,7 +104,7 @@ class EmailNotifier(BaseNotifier):
             f"=== FACEBOOK ADS & AI/TECH OPPORTUNITY RADAR ===",
             f"Run Date: {today_str}",
             f"Total Opportunities: {len(opportunities)}",
-            "=" * 50,
+            "=" * PLAIN_TEXT_SEPARATOR_WIDTH,
             ""
         ]
 
@@ -98,7 +116,7 @@ class EmailNotifier(BaseNotifier):
                 f"    Market Gap:  {opp.why_unsaturated}",
                 f"    Execution:   {opp.actionable_angle}",
                 f"    Source:      {opp.source_url}",
-                "-" * 50
+                "-" * PLAIN_TEXT_SEPARATOR_WIDTH
             ])
 
         lines.append("\nView full live database on Google Sheets.")
@@ -111,9 +129,21 @@ class EmailNotifier(BaseNotifier):
 
         cards_html = []
         for opp in sorted_opps:
-            score_color = "#10b981" if opp.net_opportunity_score >= 7.0 else "#3b82f6"
-            track_badge_bg = "#f3f4f6" if opp.track == "Facebook Ads" else "#eff6ff"
-            track_badge_color = "#1f2937" if opp.track == "Facebook Ads" else "#1d4ed8"
+            score_color = (
+                HIGH_SCORE_COLOR
+                if opp.net_opportunity_score >= HIGH_NET_SCORE_THRESHOLD
+                else DEFAULT_SCORE_COLOR
+            )
+            track_badge_bg = (
+                FACEBOOK_TRACK_BADGE_BACKGROUND
+                if opp.track == TRACK_LABEL_FACEBOOK_ADS
+                else TECH_TRACK_BADGE_BACKGROUND
+            )
+            track_badge_color = (
+                FACEBOOK_TRACK_BADGE_COLOR
+                if opp.track == TRACK_LABEL_FACEBOOK_ADS
+                else TECH_TRACK_BADGE_COLOR
+            )
 
             card = f"""
             <div style="background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">

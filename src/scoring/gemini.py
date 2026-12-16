@@ -1,8 +1,16 @@
 import json
 import re
 import requests
+from http import HTTPStatus
 from datetime import datetime
 from typing import List, Dict
+from config.constants import (
+    ALERT_SENT_NO,
+    DEFAULT_GEMINI_MODEL,
+    ISO_DATE_FORMAT,
+    OPPORTUNITY_STATUS_NEW,
+    TRACK_LABEL_FACEBOOK_ADS,
+)
 from src.scoring.base import BaseScorer, logger
 from src.scoring.prompts import SYSTEM_PROMPT, build_evaluation_prompt
 from src.models import RawSignal, Opportunity
@@ -11,13 +19,31 @@ from src.models import RawSignal, Opportunity
 class GeminiScorer(BaseScorer):
     API_URL_TEMPLATE = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
     FALLBACK_MODELS = [
-        "gemini-3-flash-preview",
+        DEFAULT_GEMINI_MODEL,
         "gemini-3.8-flash",
         "gemini-3.1-flash-lite",
     ]
     BATCH_SIZE = 15
+    REQUEST_TIMEOUT_SECONDS = 60
+    GENERATION_TEMPERATURE = 0.2
+    ERROR_RESPONSE_PREVIEW_CHARS = 250
+    FALLBACK_DEMAND_SCORE = 5
+    FALLBACK_SATURATION_SCORE = 5
+    FALLBACK_VERTICAL = "General DTC / Tech"
+    FALLBACK_TITLE = "Untitled Opportunity"
+    FALLBACK_WHY_UNSATURATED = "Low competition with modern ad creative."
+    FALLBACK_ACTIONABLE_ANGLE = "Direct response video ad with pain-point hook."
+    FALLBACK_SOURCE_URL = "https://google.com"
+    MARKDOWN_JSON_FENCE = "```json"
+    MARKDOWN_FENCE = "```"
+    RETRYABLE_HTTP_STATUSES = (
+        HTTPStatus.NOT_FOUND,
+        HTTPStatus.TOO_MANY_REQUESTS,
+        HTTPStatus.INTERNAL_SERVER_ERROR,
+        HTTPStatus.SERVICE_UNAVAILABLE,
+    )
 
-    def __init__(self, api_key: str, model: str = "gemini-3-flash-preview"):
+    def __init__(self, api_key: str, model: str = DEFAULT_GEMINI_MODEL):
         super().__init__(name="Google-Gemini")
         self.api_key = api_key
         self.model = model
@@ -52,7 +78,7 @@ class GeminiScorer(BaseScorer):
             ],
             "generationConfig": {
                 "responseMimeType": "application/json",
-                "temperature": 0.2
+                "temperature": self.GENERATION_TEMPERATURE
             }
         }
 
@@ -67,18 +93,18 @@ class GeminiScorer(BaseScorer):
                     endpoint,
                     json=payload,
                     headers={"Content-Type": "application/json"},
-                    timeout=60,
+                    timeout=self.REQUEST_TIMEOUT_SECONDS,
                 )
             except requests.RequestException as e:
                 logger.warning(f"Gemini model [{model_name}] request error: {e}")
                 last_error = e
                 continue
 
-            if resp.status_code != 200:
-                err_msg = f"Gemini API ({model_name}) returned HTTP {resp.status_code}: {resp.text[:250]}"
+            if resp.status_code != HTTPStatus.OK:
+                err_msg = f"Gemini API ({model_name}) returned HTTP {resp.status_code}: {resp.text[: self.ERROR_RESPONSE_PREVIEW_CHARS]}"
                 logger.warning(err_msg)
                 last_error = RuntimeError(err_msg)
-                if resp.status_code in (404, 429, 500, 503):
+                if resp.status_code in self.RETRYABLE_HTTP_STATUSES:
                     continue
                 raise last_error
 
@@ -97,12 +123,12 @@ class GeminiScorer(BaseScorer):
 
     def _parse_json_response(self, text: str, signal_map: Dict[str, RawSignal]) -> List[Opportunity]:
         cleaned = text.strip()
-        if cleaned.startswith("```json"):
-            cleaned = cleaned[7:]
-        elif cleaned.startswith("```"):
-            cleaned = cleaned[3:]
-        if cleaned.endswith("```"):
-            cleaned = cleaned[:-3]
+        if cleaned.startswith(self.MARKDOWN_JSON_FENCE):
+            cleaned = cleaned[len(self.MARKDOWN_JSON_FENCE) :]
+        elif cleaned.startswith(self.MARKDOWN_FENCE):
+            cleaned = cleaned[len(self.MARKDOWN_FENCE) :]
+        if cleaned.endswith(self.MARKDOWN_FENCE):
+            cleaned = cleaned[: -len(self.MARKDOWN_FENCE)]
         cleaned = cleaned.strip()
 
         try:
@@ -114,24 +140,24 @@ class GeminiScorer(BaseScorer):
             else:
                 raise ValueError(f"Could not parse Gemini JSON response: {e}")
 
-        today_str = datetime.utcnow().strftime("%Y-%m-%d")
+        today_str = datetime.utcnow().strftime(ISO_DATE_FORMAT)
         opportunities: List[Opportunity] = []
 
         for item in items:
             sig_id = item.get("signal_id")
             orig_signal = signal_map.get(sig_id)
 
-            track = item.get("track") or (orig_signal.track if orig_signal else "Facebook Ads")
-            title = item.get("opportunity_title") or (orig_signal.title if orig_signal else "Untitled Opportunity")
-            vertical = item.get("target_vertical", "General DTC / Tech")
+            track = item.get("track") or (orig_signal.track if orig_signal else TRACK_LABEL_FACEBOOK_ADS)
+            title = item.get("opportunity_title") or (orig_signal.title if orig_signal else self.FALLBACK_TITLE)
+            vertical = item.get("target_vertical", self.FALLBACK_VERTICAL)
             
-            demand = int(item.get("demand_score", 5))
-            saturation = int(item.get("saturation_score", 5))
+            demand = int(item.get("demand_score", self.FALLBACK_DEMAND_SCORE))
+            saturation = int(item.get("saturation_score", self.FALLBACK_SATURATION_SCORE))
             net_score = Opportunity.calculate_net_score(demand, saturation)
 
-            why_unsat = item.get("why_unsaturated", "Low competition with modern ad creative.")
-            angle = item.get("actionable_angle", "Direct response video ad with pain-point hook.")
-            source_url = orig_signal.url if orig_signal else "https://google.com"
+            why_unsat = item.get("why_unsaturated", self.FALLBACK_WHY_UNSATURATED)
+            angle = item.get("actionable_angle", self.FALLBACK_ACTIONABLE_ANGLE)
+            source_url = orig_signal.url if orig_signal else self.FALLBACK_SOURCE_URL
 
             opportunities.append(
                 Opportunity(
@@ -145,8 +171,8 @@ class GeminiScorer(BaseScorer):
                     why_unsaturated=why_unsat,
                     actionable_angle=angle,
                     source_url=source_url,
-                    alert_sent="No",
-                    status="New"
+                    alert_sent=ALERT_SENT_NO,
+                    status=OPPORTUNITY_STATUS_NEW
                 )
             )
 

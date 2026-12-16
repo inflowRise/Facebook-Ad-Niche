@@ -1,6 +1,8 @@
 import xml.etree.ElementTree as ET
 import requests
+from http import HTTPStatus
 from typing import List
+from config.constants import BROWSER_USER_AGENT, TRACK_LABEL_AI_TECH
 from src.scrapers.base import BaseScraper, logger
 from src.models import RawSignal
 
@@ -11,11 +13,18 @@ class ProductHuntScraper(BaseScraper):
     Zero-cost, zero API key required.
     """
     FEED_URL = "https://www.producthunt.com/feed"
-    DEFAULT_HEADERS = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 OpportunityRadar/1.0"
-    }
+    HOME_URL = "https://www.producthunt.com"
+    ATOM_NAMESPACE = "{http://www.w3.org/2005/Atom}"
+    DEFAULT_LIMIT = 12
+    REQUEST_TIMEOUT_SECONDS = 10
+    MAX_DESCRIPTION_CHARS = 800
+    SIGNAL_ID_HASH_MODULUS = 1000000
+    FALLBACK_DESCRIPTION = "Product Hunt new product release."
+    SOURCE_FEED = "Product Hunt Feed"
+    SOURCE_RSS = "Product Hunt RSS"
+    DEFAULT_HEADERS = {"User-Agent": BROWSER_USER_AGENT}
 
-    def __init__(self, limit: int = 12, track: str = "AI/Tech"):
+    def __init__(self, limit: int = DEFAULT_LIMIT, track: str = TRACK_LABEL_AI_TECH):
         super().__init__(name="ProductHunt", track=track)
         self.limit = limit
 
@@ -23,13 +32,13 @@ class ProductHuntScraper(BaseScraper):
         signals: List[RawSignal] = []
 
         try:
-            resp = requests.get(self.FEED_URL, headers=self.DEFAULT_HEADERS, timeout=10)
-            if resp.status_code != 200:
+            resp = requests.get(self.FEED_URL, headers=self.DEFAULT_HEADERS, timeout=self.REQUEST_TIMEOUT_SECONDS)
+            if resp.status_code != HTTPStatus.OK:
                 logger.warning(f"Product Hunt feed returned HTTP {resp.status_code}")
                 return []
 
             root = ET.fromstring(resp.content)
-            atom_ns = "{http://www.w3.org/2005/Atom}"
+            atom_ns = self.ATOM_NAMESPACE
 
             # Check Atom format (<entry>)
             entries = root.findall(f"{atom_ns}entry")
@@ -44,15 +53,15 @@ class ProductHuntScraper(BaseScraper):
                     content_elem = entry.find(f"{atom_ns}content") or entry.find(f"{atom_ns}summary")
                     desc = content_elem.text.strip() if content_elem is not None and content_elem.text else ""
 
-                    clean_desc = desc[:800] if desc else "Product Hunt new product release."
+                    clean_desc = desc[: self.MAX_DESCRIPTION_CHARS] if desc else self.FALLBACK_DESCRIPTION
 
                     signals.append(
                         RawSignal(
-                            id=f"ph_{idx}_{abs(hash(title)) % 1000000}",
+                            id=f"ph_{idx}_{abs(hash(title)) % self.SIGNAL_ID_HASH_MODULUS}",
                             title=f"PH Launch: {title}",
                             body=clean_desc,
-                            source="Product Hunt Feed",
-                            url=link or "https://www.producthunt.com",
+                            source=self.SOURCE_FEED,
+                            url=link or self.HOME_URL,
                             track=self.track,
                             metadata={"feed_title": title}
                         )
@@ -73,10 +82,10 @@ class ProductHuntScraper(BaseScraper):
 
                 signals.append(
                     RawSignal(
-                        id=f"ph_rss_{idx}_{abs(hash(title)) % 1000000}",
+                        id=f"ph_rss_{idx}_{abs(hash(title)) % self.SIGNAL_ID_HASH_MODULUS}",
                         title=f"PH Launch: {title}",
-                        body=desc[:800],
-                        source="Product Hunt RSS",
+                        body=desc[: self.MAX_DESCRIPTION_CHARS],
+                        source=self.SOURCE_RSS,
                         url=link,
                         track=self.track,
                         metadata={"feed_title": title}

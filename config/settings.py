@@ -1,91 +1,272 @@
 import os
-import json
-from pathlib import Path
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import List, Optional
+
 from dotenv import load_dotenv
+
+from config.constants import (
+    ALL_TRACKS,
+    DATA_DIR_NAME,
+    DEFAULT_COUNTRY_CODE,
+    DEFAULT_FACEBOOK_ADS_SUBREDDITS,
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_GITHUB_TRENDING_SIGNAL_LIMIT,
+    DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET,
+    DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
+    DEFAULT_GOOGLE_SHEET_WORKSHEET,
+    DEFAULT_GOOGLE_TRENDS_SIGNAL_LIMIT,
+    DEFAULT_HACKER_NEWS_SIGNAL_LIMIT,
+    DEFAULT_MAX_OPPORTUNITIES_PER_RUN,
+    DEFAULT_META_AD_LIBRARY_SEED_KEYWORDS,
+    DEFAULT_META_API_VERSION,
+    DEFAULT_MIN_NET_SCORE_ALERT,
+    DEFAULT_OPENROUTER_MODEL,
+    DEFAULT_PRODUCT_HUNT_SIGNAL_LIMIT,
+    DEFAULT_REDDIT_POSTS_PER_SUBREDDIT,
+    DEFAULT_REDDIT_USER_AGENT,
+    DEFAULT_SERPAPI_DAILY_LIMIT,
+    DEFAULT_SMTP_HOST,
+    DEFAULT_SMTP_PORT,
+    OUTPUT_DIR_NAME,
+)
 
 # Base project paths
 BASE_DIR = Path(__file__).resolve().parent.parent
-OUTPUT_DIR = BASE_DIR / "output"
-DATA_DIR = BASE_DIR / "data"
+OUTPUT_DIR = BASE_DIR / OUTPUT_DIR_NAME
+DATA_DIR = BASE_DIR / DATA_DIR_NAME
+ENV_FILENAME = ".env"
+DEFAULT_GOOGLE_SHEET_ID = "1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs"
+DEFAULT_GOOGLE_SERVICE_ACCOUNT_FILE = "credentials.json"
+TRUE_ENV_VALUES = ("true", "1", "yes")
 
 # Auto-load .env if present
-load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR / ENV_FILENAME)
+
+
+def _env_str(name: str, default: Optional[str] = None) -> Optional[str]:
+    """Return an environment value, treating unset/empty as the default.
+
+    GitHub Actions passes an empty string for an unset secret/variable, so
+    empty must not override the named default in this module.
+    """
+    value = os.getenv(name)
+    return default if value in (None, "") else value
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    value = _env_str(name)
+    if value is None:
+        return default
+    return value.lower() in TRUE_ENV_VALUES
+
+
+def _env_int(name: str, default: int) -> int:
+    value = _env_str(name)
+    return default if value is None else int(value)
+
+
+def _env_float(name: str, default: float) -> float:
+    value = _env_str(name)
+    return default if value is None else float(value)
+
+
+def _parse_csv(value: str) -> List[str]:
+    return [item.strip() for item in value.split(",") if item.strip()]
 
 
 @dataclass
 class Settings:
     # Environment mode
-    dry_run: bool = field(default_factory=lambda: os.getenv("DRY_RUN", "false").lower() in ("true", "1", "yes"))
-    mock_mode: bool = field(default_factory=lambda: os.getenv("MOCK_MODE", "false").lower() in ("true", "1", "yes"))
+    dry_run: bool = field(default_factory=lambda: _env_bool("DRY_RUN"))
+    mock_mode: bool = field(default_factory=lambda: _env_bool("MOCK_MODE"))
 
     # Tracks
-    radar_tracks_raw: str = field(default_factory=lambda: os.getenv("RADAR_TRACKS", "facebook_ads,ai_tech"))
-    
+    radar_tracks_raw: str = field(
+        default_factory=lambda: _env_str("RADAR_TRACKS", ",".join(ALL_TRACKS))
+    )
+
     @property
     def tracks(self) -> List[str]:
-        return [t.strip().lower() for t in self.radar_tracks_raw.split(",") if t.strip()]
+        return [track.lower() for track in _parse_csv(self.radar_tracks_raw)]
 
     # Limits and thresholds
     min_net_score_alert: float = field(
-        default_factory=lambda: float(os.getenv("MIN_NET_SCORE_ALERT", "5.0"))
+        default_factory=lambda: _env_float(
+            "MIN_NET_SCORE_ALERT", DEFAULT_MIN_NET_SCORE_ALERT
+        )
     )
     max_opportunities_per_run: int = field(
-        default_factory=lambda: int(os.getenv("MAX_OPPORTUNITIES_PER_RUN", "15"))
+        default_factory=lambda: _env_int(
+            "MAX_OPPORTUNITIES_PER_RUN", DEFAULT_MAX_OPPORTUNITIES_PER_RUN
+        )
     )
 
-    # AI API Keys & Models
-    gemini_api_key: Optional[str] = field(default_factory=lambda: os.getenv("GEMINI_API_KEY") or None)
-    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", "gemini-3-flash-preview"))
+    # Source selection. These are owner choices, so they are named,
+    # environment-backed settings rather than literals in the pipeline.
+    facebook_ads_subreddits_raw: str = field(
+        default_factory=lambda: _env_str(
+            "FACEBOOK_ADS_SUBREDDITS",
+            ",".join(DEFAULT_FACEBOOK_ADS_SUBREDDITS),
+        )
+    )
+    reddit_posts_per_subreddit: int = field(
+        default_factory=lambda: _env_int(
+            "REDDIT_POSTS_PER_SUBREDDIT",
+            DEFAULT_REDDIT_POSTS_PER_SUBREDDIT,
+        )
+    )
+    google_trends_geo: str = field(
+        default_factory=lambda: _env_str("GOOGLE_TRENDS_GEO", DEFAULT_COUNTRY_CODE)
+    )
+    google_trends_signal_limit: int = field(
+        default_factory=lambda: _env_int(
+            "GOOGLE_TRENDS_SIGNAL_LIMIT",
+            DEFAULT_GOOGLE_TRENDS_SIGNAL_LIMIT,
+        )
+    )
+    hacker_news_signal_limit: int = field(
+        default_factory=lambda: _env_int(
+            "HACKER_NEWS_SIGNAL_LIMIT",
+            DEFAULT_HACKER_NEWS_SIGNAL_LIMIT,
+        )
+    )
+    product_hunt_signal_limit: int = field(
+        default_factory=lambda: _env_int(
+            "PRODUCT_HUNT_SIGNAL_LIMIT",
+            DEFAULT_PRODUCT_HUNT_SIGNAL_LIMIT,
+        )
+    )
+    github_trending_signal_limit: int = field(
+        default_factory=lambda: _env_int(
+            "GITHUB_TRENDING_SIGNAL_LIMIT",
+            DEFAULT_GITHUB_TRENDING_SIGNAL_LIMIT,
+        )
+    )
+    meta_ad_library_country: str = field(
+        default_factory=lambda: _env_str(
+            "META_AD_LIBRARY_COUNTRY", DEFAULT_COUNTRY_CODE
+        )
+    )
+    meta_ad_library_seed_keywords_raw: str = field(
+        default_factory=lambda: _env_str(
+            "META_AD_LIBRARY_SEED_KEYWORDS",
+            ",".join(DEFAULT_META_AD_LIBRARY_SEED_KEYWORDS),
+        )
+    )
 
-    openrouter_api_key: Optional[str] = field(default_factory=lambda: os.getenv("OPENROUTER_API_KEY") or None)
+    @property
+    def facebook_ads_subreddits(self) -> List[str]:
+        return _parse_csv(self.facebook_ads_subreddits_raw)
+
+    @property
+    def meta_ad_library_seed_keywords(self) -> List[str]:
+        return _parse_csv(self.meta_ad_library_seed_keywords_raw)
+
+    # AI API keys and models
+    gemini_api_key: Optional[str] = field(
+        default_factory=lambda: _env_str("GEMINI_API_KEY")
+    )
+    gemini_model: str = field(
+        default_factory=lambda: _env_str("GEMINI_MODEL", DEFAULT_GEMINI_MODEL)
+    )
+
+    openrouter_api_key: Optional[str] = field(
+        default_factory=lambda: _env_str("OPENROUTER_API_KEY")
+    )
     openrouter_model: str = field(
-        default_factory=lambda: os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free")
+        default_factory=lambda: _env_str(
+            "OPENROUTER_MODEL", DEFAULT_OPENROUTER_MODEL
+        )
     )
 
     # Google Sheets
     google_sheet_id: str = field(
-        default_factory=lambda: os.getenv("GOOGLE_SHEET_ID", "1yHkzeHVN8vHqWZ1ZjDV1ppgUaiLB3cbh7TjzNPU-fJs")
+        default_factory=lambda: _env_str(
+            "GOOGLE_SHEET_ID", DEFAULT_GOOGLE_SHEET_ID
+        )
     )
     google_sheet_worksheet: str = field(
-        default_factory=lambda: os.getenv("GOOGLE_SHEET_WORKSHEET", "FacebookAd")
+        default_factory=lambda: _env_str(
+            "GOOGLE_SHEET_WORKSHEET", DEFAULT_GOOGLE_SHEET_WORKSHEET
+        )
     )
     google_sheet_facebook_worksheet: str = field(
-        default_factory=lambda: os.getenv("GOOGLE_SHEET_FACEBOOK_WORKSHEET", "FacebookAd")
+        default_factory=lambda: _env_str(
+            "GOOGLE_SHEET_FACEBOOK_WORKSHEET",
+            DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET,
+        )
     )
     google_sheet_tech_worksheet: str = field(
-        default_factory=lambda: os.getenv("GOOGLE_SHEET_TECH_WORKSHEET", "Tech")
+        default_factory=lambda: _env_str(
+            "GOOGLE_SHEET_TECH_WORKSHEET",
+            DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
+        )
     )
     google_service_account_file: Optional[str] = field(
-        default_factory=lambda: os.getenv("GOOGLE_SERVICE_ACCOUNT_FILE", "credentials.json")
+        default_factory=lambda: _env_str(
+            "GOOGLE_SERVICE_ACCOUNT_FILE",
+            DEFAULT_GOOGLE_SERVICE_ACCOUNT_FILE,
+        )
     )
     google_service_account_json: Optional[str] = field(
-        default_factory=lambda: os.getenv("GOOGLE_SERVICE_ACCOUNT_JSON") or None
+        default_factory=lambda: _env_str("GOOGLE_SERVICE_ACCOUNT_JSON")
     )
 
-    # SMTP / Alerts
-    smtp_host: str = field(default_factory=lambda: os.getenv("SMTP_HOST", "smtp.gmail.com"))
-    smtp_port: int = field(default_factory=lambda: int(os.getenv("SMTP_PORT", "587")))
-    smtp_user: Optional[str] = field(default_factory=lambda: os.getenv("SMTP_USER") or None)
-    smtp_password: Optional[str] = field(default_factory=lambda: os.getenv("SMTP_PASSWORD") or None)
-    email_from: Optional[str] = field(default_factory=lambda: os.getenv("EMAIL_FROM") or os.getenv("SMTP_USER"))
-    email_to: Optional[str] = field(default_factory=lambda: os.getenv("EMAIL_TO") or None)
+    # SMTP / alerts
+    smtp_host: str = field(
+        default_factory=lambda: _env_str("SMTP_HOST", DEFAULT_SMTP_HOST)
+    )
+    smtp_port: int = field(
+        default_factory=lambda: _env_int("SMTP_PORT", DEFAULT_SMTP_PORT)
+    )
+    smtp_user: Optional[str] = field(default_factory=lambda: _env_str("SMTP_USER"))
+    smtp_password: Optional[str] = field(
+        default_factory=lambda: _env_str("SMTP_PASSWORD")
+    )
+    email_from: Optional[str] = field(
+        default_factory=lambda: _env_str("EMAIL_FROM") or _env_str("SMTP_USER")
+    )
+    email_to: Optional[str] = field(default_factory=lambda: _env_str("EMAIL_TO"))
 
-    # Telegram Future Stub
-    telegram_bot_token: Optional[str] = field(default_factory=lambda: os.getenv("TELEGRAM_BOT_TOKEN") or None)
-    telegram_chat_id: Optional[str] = field(default_factory=lambda: os.getenv("TELEGRAM_CHAT_ID") or None)
+    # Telegram future stub
+    telegram_bot_token: Optional[str] = field(
+        default_factory=lambda: _env_str("TELEGRAM_BOT_TOKEN")
+    )
+    telegram_chat_id: Optional[str] = field(
+        default_factory=lambda: _env_str("TELEGRAM_CHAT_ID")
+    )
 
-    # API-First Scraper Credentials (Optional; scrapers fall back to public feeds if unset)
+    # API-first scraper credentials. Scrapers fall back to public feeds if
+    # these optional credentials are unset.
     meta_access_token: Optional[str] = field(
-        default_factory=lambda: os.getenv("META_ACCESS_TOKEN") or os.getenv("META_AD_LIBRARY_ACCESS_TOKEN") or None
+        default_factory=lambda: _env_str("META_ACCESS_TOKEN")
+        or _env_str("META_AD_LIBRARY_ACCESS_TOKEN")
     )
-    meta_api_version: str = field(default_factory=lambda: os.getenv("META_API_VERSION", "v21.0"))
-    reddit_client_id: Optional[str] = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_ID") or None)
-    reddit_client_secret: Optional[str] = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_SECRET") or None)
-    reddit_user_agent: str = field(default_factory=lambda: os.getenv("REDDIT_USER_AGENT", "OpportunityRadar/1.0"))
-    serpapi_api_key: Optional[str] = field(default_factory=lambda: os.getenv("SERPAPI_API_KEY") or None)
-    serpapi_daily_limit: int = field(default_factory=lambda: int(os.getenv("SERPAPI_DAILY_LIMIT", "5")))
+    meta_api_version: str = field(
+        default_factory=lambda: _env_str(
+            "META_API_VERSION", DEFAULT_META_API_VERSION
+        )
+    )
+    reddit_client_id: Optional[str] = field(
+        default_factory=lambda: _env_str("REDDIT_CLIENT_ID")
+    )
+    reddit_client_secret: Optional[str] = field(
+        default_factory=lambda: _env_str("REDDIT_CLIENT_SECRET")
+    )
+    reddit_user_agent: str = field(
+        default_factory=lambda: _env_str(
+            "REDDIT_USER_AGENT", DEFAULT_REDDIT_USER_AGENT
+        )
+    )
+    serpapi_api_key: Optional[str] = field(
+        default_factory=lambda: _env_str("SERPAPI_API_KEY")
+    )
+    serpapi_daily_limit: int = field(
+        default_factory=lambda: _env_int(
+            "SERPAPI_DAILY_LIMIT", DEFAULT_SERPAPI_DAILY_LIMIT
+        )
+    )
 
     # Directories
     base_dir: Path = BASE_DIR

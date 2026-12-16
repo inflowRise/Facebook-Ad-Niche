@@ -11,7 +11,19 @@ from src.sheets.base import (
     logger,
 )
 from src.models import Opportunity
+from config.constants import (
+    FILE_TIMESTAMP_FORMAT,
+    JSON_INDENT_SPACES,
+    MOCK_SHEET_ROWS_FILENAME_TEMPLATE,
+    SHEET_PREVIEW_FILENAME,
+    SHEET_PREVIEW_FILENAME_TEMPLATE,
+    TEXT_ENCODING,
+)
 from config.settings import settings
+
+
+PREVIEW_SEPARATOR_WIDTH = 90
+EXPECTED_TRACK_SHEET_COUNT = 2
 
 
 class MockSheetsLogger(BaseSheetsLogger):
@@ -29,7 +41,7 @@ class MockSheetsLogger(BaseSheetsLogger):
             return 0
 
         self.output_dir.mkdir(parents=True, exist_ok=True)
-        timestamp = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.utcnow().strftime(FILE_TIMESTAMP_FORMAT)
 
         # 1. Validate Columns & Rows and group by target sheet
         rows = [opp.to_sheet_row() for opp in opportunities]
@@ -42,9 +54,9 @@ class MockSheetsLogger(BaseSheetsLogger):
             grouped_rows[tab_name].append(row)
 
         # 2. Print readable summary
-        print("\n" + "=" * 90)
-        print(f" [DRY-RUN / MOCK MODE] TARGET GOOGLE SHEET ROW PREVIEW ({len(SHEET_COLUMNS)} COLUMNS / 2 SHEETS)")
-        print("=" * 90)
+        print("\n" + "=" * PREVIEW_SEPARATOR_WIDTH)
+        print(f" [DRY-RUN / MOCK MODE] TARGET GOOGLE SHEET ROW PREVIEW ({len(SHEET_COLUMNS)} COLUMNS / {EXPECTED_TRACK_SHEET_COUNT} SHEETS)")
+        print("=" * PREVIEW_SEPARATOR_WIDTH)
         for i, opp in enumerate(opportunities, start=1):
             tab_name = resolve_worksheet_for_track(opp.track)
             print(f"Row {i} -> Sheet [{tab_name}]:")
@@ -59,30 +71,40 @@ class MockSheetsLogger(BaseSheetsLogger):
             print(f"  • Source & Signal Link:   {opp.source_url}")
             print(f"  • Alert Sent:             {opp.alert_sent}")
             print(f"  • Status:                 {opp.status}")
-            print("-" * 90)
+            print("-" * PREVIEW_SEPARATOR_WIDTH)
 
         # 3. Save CSV backups (combined + per-track sheet)
-        csv_file = self.output_dir / f"mock_sheet_rows_{timestamp}.csv"
-        with open(csv_file, "w", newline="", encoding="utf-8") as f:
+        csv_file = self.output_dir / MOCK_SHEET_ROWS_FILENAME_TEMPLATE.format(
+            timestamp=timestamp, extension="csv"
+        )
+        with open(csv_file, "w", newline="", encoding=TEXT_ENCODING) as f:
             writer = csv.writer(f)
             writer.writerow(SHEET_COLUMNS)
             writer.writerows(rows)
 
         for tab_name, tab_rows in grouped_rows.items():
-            tab_csv = self.output_dir / f"latest_sheet_preview_{tab_name}.csv"
-            with open(tab_csv, "w", newline="", encoding="utf-8") as f:
+            tab_csv = self.output_dir / SHEET_PREVIEW_FILENAME_TEMPLATE.format(
+                worksheet=tab_name
+            )
+            with open(tab_csv, "w", newline="", encoding=TEXT_ENCODING) as f:
                 writer = csv.writer(f)
                 writer.writerow(SHEET_COLUMNS)
                 writer.writerows(tab_rows)
 
         # 4. Save JSON backup
-        json_file = self.output_dir / f"mock_sheet_rows_{timestamp}.json"
-        with open(json_file, "w", encoding="utf-8") as f:
-            json.dump([opp.to_dict() for opp in opportunities], f, indent=2)
+        json_file = self.output_dir / MOCK_SHEET_ROWS_FILENAME_TEMPLATE.format(
+            timestamp=timestamp, extension="json"
+        )
+        with open(json_file, "w", encoding=TEXT_ENCODING) as f:
+            json.dump(
+                [opp.to_dict() for opp in opportunities],
+                f,
+                indent=JSON_INDENT_SPACES,
+            )
 
         # Also save latest pointer
-        latest_csv = self.output_dir / "latest_sheet_preview.csv"
-        with open(latest_csv, "w", newline="", encoding="utf-8") as f:
+        latest_csv = self.output_dir / SHEET_PREVIEW_FILENAME
+        with open(latest_csv, "w", newline="", encoding=TEXT_ENCODING) as f:
             writer = csv.writer(f)
             writer.writerow(SHEET_COLUMNS)
             writer.writerows(rows)

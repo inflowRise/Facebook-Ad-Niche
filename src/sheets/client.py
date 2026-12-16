@@ -12,8 +12,17 @@ from src.sheets.base import (
     logger,
 )
 from src.models import Opportunity
+from config.constants import DEFAULT_GOOGLE_SHEET_WORKSHEET
 from config.settings import settings
 
+NEW_WORKSHEET_ROW_COUNT = 1000
+NEW_WORKSHEET_COLUMN_COUNT = 15
+HEADER_ROW_NUMBER = 1
+TITLE_COLUMN_NUMBER = 2
+VALUE_INPUT_OPTION = "USER_ENTERED"
+SHEET_METADATA_FIELDS = (
+    "sheets(properties(sheetId,title),tables(tableId,name,range))"
+)
 SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive"
@@ -24,7 +33,7 @@ class GoogleSheetsClient(BaseSheetsLogger):
     def __init__(
         self,
         sheet_id: str,
-        worksheet_name: str = "FacebookAd",
+        worksheet_name: str = DEFAULT_GOOGLE_SHEET_WORKSHEET,
         service_account_file: Optional[str] = None,
         service_account_json: Optional[str] = None,
         track_worksheets: Optional[Dict[str, str]] = None,
@@ -88,7 +97,7 @@ class GoogleSheetsClient(BaseSheetsLogger):
             ws = self.spreadsheet.worksheet(title)
         except gspread.exceptions.WorksheetNotFound:
             logger.info(f"Worksheet '{title}' not found. Creating it...")
-            ws = self.spreadsheet.add_worksheet(title=title, rows=1000, cols=15)
+            ws = self.spreadsheet.add_worksheet(title=title, rows=NEW_WORKSHEET_ROW_COUNT, cols=NEW_WORKSHEET_COLUMN_COUNT)
 
         self._ensure_headers(ws)
         self._worksheets[title] = ws
@@ -96,12 +105,12 @@ class GoogleSheetsClient(BaseSheetsLogger):
 
     def _ensure_headers(self, worksheet: gspread.Worksheet):
         """Checks row 1 for required columns. If empty, populates the 11-column header row."""
-        existing_values = worksheet.row_values(1)
+        existing_values = worksheet.row_values(HEADER_ROW_NUMBER)
         if not existing_values:
             logger.info(
                 f"Initializing worksheet '{worksheet.title}' header row with {len(SHEET_COLUMNS)} target columns..."
             )
-            worksheet.append_row(SHEET_COLUMNS, value_input_option="USER_ENTERED")
+            worksheet.append_row(SHEET_COLUMNS, value_input_option=VALUE_INPUT_OPTION)
         else:
             logger.info(
                 f"Existing headers detected in '{worksheet.title}': {len(existing_values)} columns."
@@ -109,11 +118,11 @@ class GoogleSheetsClient(BaseSheetsLogger):
 
     def _expand_table_if_present(self, worksheet: gspread.Worksheet, new_end_row: int):
         """Expands an existing Google Sheets Table on `worksheet` so appended rows stay formatted in the table."""
-        if not self.spreadsheet or new_end_row <= 1:
+        if not self.spreadsheet or new_end_row <= HEADER_ROW_NUMBER:
             return
         try:
             metadata = self.spreadsheet.fetch_sheet_metadata(
-                {"fields": "sheets(properties(sheetId,title),tables(tableId,name,range))"}
+                {"fields": SHEET_METADATA_FIELDS}
             )
             for sheet_meta in metadata.get("sheets", []):
                 if sheet_meta.get("properties", {}).get("sheetId") != worksheet.id:
@@ -162,7 +171,7 @@ class GoogleSheetsClient(BaseSheetsLogger):
             ws = self._get_worksheet(tab_name)
 
             # Column B = Opportunity / Trend Title (11-column schema without Track)
-            existing_records = ws.col_values(2)
+            existing_records = ws.col_values(TITLE_COLUMN_NUMBER)
             existing_titles = set(t.strip().lower() for t in existing_records if t)
 
             rows_to_append = []
@@ -182,7 +191,7 @@ class GoogleSheetsClient(BaseSheetsLogger):
             logger.info(
                 f"Appending {len(rows_to_append)} rows to Google Sheet [{self.sheet_id}] -> '{tab_name}'..."
             )
-            ws.append_rows(rows_to_append, value_input_option="USER_ENTERED")
+            ws.append_rows(rows_to_append, value_input_option=VALUE_INPUT_OPTION)
             new_end_row = len(existing_records) + len(rows_to_append)
             self._expand_table_if_present(ws, new_end_row)
             total_appended += len(rows_to_append)

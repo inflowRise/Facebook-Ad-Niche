@@ -2,6 +2,18 @@ from dataclasses import dataclass, field, asdict
 from datetime import datetime
 from typing import List, Dict, Any, Optional
 
+from config.constants import (
+    ALERT_SENT_NO,
+    OPPORTUNITY_STATUS_NEW,
+    SOURCE_ROLE_DISCOVERY,
+)
+
+DEMAND_SCORE_WEIGHT = 1.3
+SATURATION_SCORE_WEIGHT = 0.7
+MIN_NET_OPPORTUNITY_SCORE = 1.0
+MAX_NET_OPPORTUNITY_SCORE = 10.0
+NET_SCORE_DECIMAL_PLACES = 1
+
 
 @dataclass
 class RawSignal:
@@ -10,12 +22,12 @@ class RawSignal:
     body: str
     source: str
     url: str
-    track: str  # "Facebook Ads" or "AI/Tech"
+    track: str  # A TRACK_LABEL_* value from config.constants
     published_at: str = field(default_factory=lambda: datetime.utcnow().isoformat())
     metadata: Dict[str, Any] = field(default_factory=dict)
     intent_tags: List[str] = field(default_factory=list)
     engagement_velocity: Dict[str, Any] = field(default_factory=dict)
-    source_role: str = "discovery"
+    source_role: str = SOURCE_ROLE_DISCOVERY
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -48,20 +60,26 @@ class Opportunity:
     why_unsaturated: str
     actionable_angle: str
     source_url: str
-    alert_sent: str = "No"
-    status: str = "New"
+    alert_sent: str = ALERT_SENT_NO
+    status: str = OPPORTUNITY_STATUS_NEW
 
     @classmethod
     def calculate_net_score(cls, demand: int, saturation: int) -> float:
         """
         Net Opportunity Score Formula:
         High demand combined with low saturation yields a high opportunity score.
-        Formula: round(demand * 1.3 - saturation * 0.7, 1)
-        Clamped to [1.0, 10.0].
+        The demand and saturation weights and score bounds are the
+        named constants at the top of this module.
         """
-        raw_score = (demand * 1.3) - (saturation * 0.7)
-        clamped = max(1.0, min(10.0, raw_score))
-        return round(clamped, 1)
+        raw_score = (
+            demand * DEMAND_SCORE_WEIGHT
+            - saturation * SATURATION_SCORE_WEIGHT
+        )
+        clamped = max(
+            MIN_NET_OPPORTUNITY_SCORE,
+            min(MAX_NET_OPPORTUNITY_SCORE, raw_score),
+        )
+        return round(clamped, NET_SCORE_DECIMAL_PLACES)
 
     def to_sheet_row(self) -> List[Any]:
         """Returns row matching exactly the 11 columns in Google Sheet (Track is sheet-level)."""

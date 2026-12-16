@@ -17,9 +17,20 @@ from src.scrapers import (
 from src.scoring import OpportunityScoringEngine
 from src.sheets import GoogleSheetsClient, MockSheetsLogger
 from src.alerting import EmailNotifier, TelegramNotifier
+from config.constants import (
+    ALERT_SENT_YES,
+    MOCK_SIGNALS_FILENAME,
+    TEXT_ENCODING,
+    TRACK_AI_TECH,
+    TRACK_FACEBOOK_ADS,
+    TRACK_LABEL_AI_TECH,
+    TRACK_LABEL_FACEBOOK_ADS,
+    UTC_DATETIME_FORMAT,
+)
 from config.settings import settings
 
-logger = logging.getLogger("OpportunityRadar.Pipeline")
+PIPELINE_LOGGER_NAME = "OpportunityRadar.Pipeline"
+logger = logging.getLogger(PIPELINE_LOGGER_NAME)
 
 
 class OpportunityRadar:
@@ -38,9 +49,9 @@ class OpportunityRadar:
         """Collects raw signals from configured sources or mock dataset."""
         if self.mock_mode:
             logger.info("Collecting signals from local mock dataset...")
-            mock_file = settings.data_dir / "mock_signals.json"
+            mock_file = settings.data_dir / MOCK_SIGNALS_FILENAME
             if mock_file.exists():
-                with open(mock_file, "r", encoding="utf-8") as f:
+                with open(mock_file, "r", encoding=TEXT_ENCODING) as f:
                     data = json.load(f)
                 signals = [RawSignal(**item) for item in data]
                 logger.info(f"Loaded {len(signals)} signals from {mock_file.name}")
@@ -51,26 +62,43 @@ class OpportunityRadar:
         signals: List[RawSignal] = []
 
         # Track 1: Facebook Ads Focus
-        if "facebook_ads" in self.tracks:
+        if TRACK_FACEBOOK_ADS in self.tracks:
             logger.info("--- [Track: Facebook Ads] Running scrapers ---")
             reddit_fb = RedditScraper(
-                subreddits=["FacebookAds", "ecommerce", "dropship", "PPC"],
-                track="Facebook Ads",
-                limit_per_sub=8
+                subreddits=settings.facebook_ads_subreddits,
+                track=TRACK_LABEL_FACEBOOK_ADS,
+                limit_per_sub=settings.reddit_posts_per_subreddit
             )
-            gtrends = GoogleTrendsScraper(geo="US", track="Facebook Ads", limit=10)
-            meta_adlib = MetaAdLibraryChecker(track="Facebook Ads")
+            gtrends = GoogleTrendsScraper(
+                geo=settings.google_trends_geo,
+                track=TRACK_LABEL_FACEBOOK_ADS,
+                limit=settings.google_trends_signal_limit,
+            )
+            meta_adlib = MetaAdLibraryChecker(
+                seed_keywords=settings.meta_ad_library_seed_keywords,
+                track=TRACK_LABEL_FACEBOOK_ADS,
+                country=settings.meta_ad_library_country,
+            )
 
             signals.extend(reddit_fb.run())
             signals.extend(gtrends.run())
             signals.extend(meta_adlib.run())
 
         # Track 2: AI / Tech Advancements Focus
-        if "ai_tech" in self.tracks:
+        if TRACK_AI_TECH in self.tracks:
             logger.info("--- [Track: AI/Tech] Running scrapers ---")
-            hn = HackerNewsScraper(limit=10, track="AI/Tech")
-            ph = ProductHuntScraper(limit=8, track="AI/Tech")
-            gh = GitHubTrendingScraper(limit=8, track="AI/Tech")
+            hn = HackerNewsScraper(
+                limit=settings.hacker_news_signal_limit,
+                track=TRACK_LABEL_AI_TECH,
+            )
+            ph = ProductHuntScraper(
+                limit=settings.product_hunt_signal_limit,
+                track=TRACK_LABEL_AI_TECH,
+            )
+            gh = GitHubTrendingScraper(
+                limit=settings.github_trending_signal_limit,
+                track=TRACK_LABEL_AI_TECH,
+            )
 
             signals.extend(hn.run())
             signals.extend(ph.run())
@@ -123,10 +151,10 @@ class OpportunityRadar:
                 service_account_file=settings.google_service_account_file,
                 service_account_json=settings.google_service_account_json,
                 track_worksheets={
-                    "Facebook Ads": settings.google_sheet_facebook_worksheet,
-                    "facebook_ads": settings.google_sheet_facebook_worksheet,
-                    "AI/Tech": settings.google_sheet_tech_worksheet,
-                    "ai_tech": settings.google_sheet_tech_worksheet,
+                    TRACK_LABEL_FACEBOOK_ADS: settings.google_sheet_facebook_worksheet,
+                    TRACK_FACEBOOK_ADS: settings.google_sheet_facebook_worksheet,
+                    TRACK_LABEL_AI_TECH: settings.google_sheet_tech_worksheet,
+                    TRACK_AI_TECH: settings.google_sheet_tech_worksheet,
                 },
             )
             return sheets_client.append_opportunities(opportunities)
@@ -151,7 +179,7 @@ class OpportunityRadar:
 
         if success and not self.dry_run:
             for opp in qualified:
-                opp.alert_sent = "Yes"
+                opp.alert_sent = ALERT_SENT_YES
 
         # Optional Telegram alert stub trigger
         if settings.telegram_bot_token and settings.telegram_chat_id:
@@ -161,7 +189,7 @@ class OpportunityRadar:
 
     def run(self, force_send_alert: bool = False) -> RadarReport:
         """Full end-to-end execution of Opportunity Radar."""
-        run_date = datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+        run_date = datetime.utcnow().strftime(UTC_DATETIME_FORMAT)
         logger.info(f"============================================================")
         logger.info(f"  STARTING OPPORTUNITY RADAR RUN - {run_date}")
         logger.info(f"  Mode: {'DRY-RUN' if self.dry_run else 'LIVE'} | Mock: {self.mock_mode}")

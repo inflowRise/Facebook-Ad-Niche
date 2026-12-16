@@ -176,6 +176,8 @@ Keep values out of this file. Relevant variable names include:
 - Google Sheets: `GOOGLE_SHEET_ID`, `GOOGLE_SHEET_WORKSHEET`, `GOOGLE_SERVICE_ACCOUNT_FILE`, `GOOGLE_SERVICE_ACCOUNT_JSON`
 - Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_TO`
 - Pipeline: `RADAR_TRACKS`, `MIN_NET_SCORE_ALERT`, `MAX_OPPORTUNITIES_PER_RUN`, `DRY_RUN`, `MOCK_MODE`
+- Source selection: `FACEBOOK_ADS_SUBREDDITS`, `REDDIT_POSTS_PER_SUBREDDIT`, `GOOGLE_TRENDS_GEO`, `GOOGLE_TRENDS_SIGNAL_LIMIT`, `HACKER_NEWS_SIGNAL_LIMIT`, `PRODUCT_HUNT_SIGNAL_LIMIT`, `GITHUB_TRENDING_SIGNAL_LIMIT`, `META_AD_LIBRARY_COUNTRY`, `META_AD_LIBRARY_SEED_KEYWORDS`
+- Named values: owner/deployment choices are environment-backed settings in `config/settings.py`; shared fixed defaults/labels are in `config/constants.py`; module policy values are named constants in the owning module.
 
 ### GitHub Actions
 - `.github/workflows/test.yml` — Offline CI verification.

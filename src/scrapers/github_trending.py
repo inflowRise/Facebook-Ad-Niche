@@ -1,7 +1,9 @@
 import requests
+from http import HTTPStatus
 from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 from typing import List
+from config.constants import BROWSER_USER_AGENT, ISO_DATE_FORMAT, TRACK_LABEL_AI_TECH
 from src.scrapers.base import BaseScraper, logger
 from src.models import RawSignal
 
@@ -9,11 +11,20 @@ from src.models import RawSignal
 class GitHubTrendingScraper(BaseScraper):
     TRENDING_URL = "https://github.com/trending?since=daily"
     SEARCH_API_URL = "https://api.github.com/search/repositories"
-    DEFAULT_HEADERS = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 OpportunityRadar/1.0"
-    }
+    REPOSITORY_URL_TEMPLATE = "https://github.com/{repo_path}"
+    DEFAULT_LIMIT = 10
+    REQUEST_TIMEOUT_SECONDS = 8
+    SEARCH_LOOKBACK_DAYS = 7
+    SEARCH_MIN_STARS = 50
+    HTML_PARSER = "html.parser"
+    TRENDING_ROW_TAG = "article"
+    TRENDING_ROW_CLASS = "Box-row"
+    STARS_TODAY_CLASS = "d-inline-block float-sm-right"
+    SOURCE_TRENDING = "GitHub Trending"
+    SOURCE_API_SEARCH = "GitHub API Search"
+    DEFAULT_HEADERS = {"User-Agent": BROWSER_USER_AGENT}
 
-    def __init__(self, limit: int = 10, track: str = "AI/Tech"):
+    def __init__(self, limit: int = DEFAULT_LIMIT, track: str = TRACK_LABEL_AI_TECH):
         super().__init__(name="GitHubTrending", track=track)
         self.limit = limit
 
@@ -26,13 +37,13 @@ class GitHubTrendingScraper(BaseScraper):
     def _scrape_trending_page(self) -> List[RawSignal]:
         signals: List[RawSignal] = []
         try:
-            resp = requests.get(self.TRENDING_URL, headers=self.DEFAULT_HEADERS, timeout=8)
-            if resp.status_code != 200:
+            resp = requests.get(self.TRENDING_URL, headers=self.DEFAULT_HEADERS, timeout=self.REQUEST_TIMEOUT_SECONDS)
+            if resp.status_code != HTTPStatus.OK:
                 logger.warning(f"GitHub Trending returned HTTP {resp.status_code}")
                 return []
 
-            soup = BeautifulSoup(resp.text, "html.parser")
-            rows = soup.find_all("article", class_="Box-row")
+            soup = BeautifulSoup(resp.text, self.HTML_PARSER)
+            rows = soup.find_all(self.TRENDING_ROW_TAG, class_=self.TRENDING_ROW_CLASS)
 
             for row in rows:
                 h2 = row.find("h2")
@@ -42,7 +53,7 @@ class GitHubTrendingScraper(BaseScraper):
                 if not a:
                     continue
                 repo_path = a.get("href", "").strip().strip("/")
-                repo_url = f"https://github.com/{repo_path}"
+                repo_url = self.REPOSITORY_URL_TEMPLATE.format(repo_path=repo_path)
                 repo_name = repo_path.split("/")[-1] if "/" in repo_path else repo_path
 
                 p = row.find("p")
@@ -50,7 +61,7 @@ class GitHubTrendingScraper(BaseScraper):
 
                 # Stars today
                 stars_today = ""
-                span_stars = row.find("span", class_="d-inline-block float-sm-right")
+                span_stars = row.find("span", class_=self.STARS_TODAY_CLASS)
                 if span_stars:
                     stars_today = span_stars.text.strip()
 
@@ -60,7 +71,7 @@ class GitHubTrendingScraper(BaseScraper):
                         id=f"gh_{repo_path.replace('/', '_')}",
                         title=f"Trending GitHub: {repo_name}",
                         body=body,
-                        source="GitHub Trending",
+                        source=self.SOURCE_TRENDING,
                         url=repo_url,
                         track=self.track,
                         metadata={
@@ -78,10 +89,10 @@ class GitHubTrendingScraper(BaseScraper):
         signals: List[RawSignal] = []
         try:
             # Query repos created in last 7 days sorted by stars
-            date_since = (datetime.utcnow() - timedelta(days=7)).strftime("%Y-%m-%d")
-            url = f"{self.SEARCH_API_URL}?q=created:>{date_since}+stars:>50&sort=stars&order=desc&per_page={self.limit}"
-            resp = requests.get(url, headers=self.DEFAULT_HEADERS, timeout=8)
-            if resp.status_code != 200:
+            date_since = (datetime.utcnow() - timedelta(days=self.SEARCH_LOOKBACK_DAYS)).strftime(ISO_DATE_FORMAT)
+            url = f"{self.SEARCH_API_URL}?q=created:>{date_since}+stars:>{self.SEARCH_MIN_STARS}&sort=stars&order=desc&per_page={self.limit}"
+            resp = requests.get(url, headers=self.DEFAULT_HEADERS, timeout=self.REQUEST_TIMEOUT_SECONDS)
+            if resp.status_code != HTTPStatus.OK:
                 return []
             items = resp.json().get("items", [])
             for item in items:
@@ -96,7 +107,7 @@ class GitHubTrendingScraper(BaseScraper):
                         id=f"gh_api_{name}",
                         title=f"Trending GitHub: {name}",
                         body=f"{desc} (Stars: {stars})",
-                        source="GitHub API Search",
+                        source=self.SOURCE_API_SEARCH,
                         url=html_url,
                         track=self.track,
                         metadata={"stars": stars, "full_name": full_name}
