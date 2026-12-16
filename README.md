@@ -1,4 +1,4 @@
-# 🎯 Facebook Ads Niche & AI/Tech Opportunity Radar
+# 🎯 Opportunity Radar — Multi-Sector Niche Research
 
 > A portable, zero-cost, low-supervision autonomous radar designed to discover unsaturated e-commerce niche opportunities for **Facebook Ads** and high-leverage **AI/Tech advancements**. Runs locally on any PC (Windows, macOS, Linux) or automatically on **GitHub Actions**.
 
@@ -59,8 +59,8 @@ FBAds/
 ### 1. Clone & Set Up Python Environment
 
 ```bash
-git clone https://github.com/inflowRise/Facebook-Ad-Niche.git
-cd Facebook-Ad-Niche
+git clone https://github.com/inflowRise/Opportunity-Radar.git
+cd Opportunity-Radar
 python -m venv .venv
 
 # Windows
@@ -185,7 +185,7 @@ The required status check selected in the branch protection rule is **`test`**, 
 
 **Verification note:** The rule details above were verified in the GitHub settings UI (creation screenshots on 2026-12-15, plus a read-only re-verification of the saved rule that evening). The connected GitHub integration cannot independently read the branch-protection API (403), so do not describe this as API-verified.
 
-To review or change the rule, open [Repository branch settings](https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches).
+To review or change the rule, open [Repository branch settings](https://github.com/inflowRise/Opportunity-Radar/settings/branches).
 
 ### Useful commands
 
@@ -226,11 +226,11 @@ The workflow `.github/workflows/backup.yml` is active on `main` and configured w
 
 References: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) and [Dropbox API upload endpoint](https://www.dropbox.com/developers/documentation/http/documentation#files-upload).
 
-**Operational evidence (2026-12-15):** Manual `workflow_dispatch` run [#3 succeeded](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49574424091) on `main` at commit `ebe26948`. The workflow created and verified the Git bundle, and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was independently confirmed in `Apps/GitHub-Backup-1-Niche` (76.77 KB). This verifies a successful end-to-end manual backup.
+**Operational evidence (2026-12-15):** Manual `workflow_dispatch` run [#3 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49574424091) on `main` at commit `ebe26948`. The workflow created and verified the Git bundle, and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was independently confirmed in `Apps/GitHub-Backup-1-Niche` (76.77 KB). This verifies a successful end-to-end manual backup.
 
 **Restore drill completed (2026-12-15):** The exact bundle above was downloaded from Dropbox (78,615 bytes; SHA-256 `2c5d172b5ab15c5b30cb34a282b52ff0f5628d317d9338bd31a733e2e3957f21`), passed `git bundle verify` (complete history, 6 refs), and was cloned into a clean isolated directory. Restored `HEAD`/`main` was `ebe26948e0fdbaeb46925e409cba61997eca0a42`, `git fsck --full --strict` was clean, and `python run_test.py` passed in a fresh venv with `requirements.txt` installed. Note: a plain clone checks out `main`; the other bundled refs are recovered with the fetch refspec shown below.
 
-**Still pending validation:** The scheduled 02:17 UTC trigger and a successful push-to-`main` triggered backup have not yet been independently verified. Do not mark those checks complete until evidence is recorded.
+**Trigger validation complete:** Push trigger verified 2026-12-15 — backup run [#4 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49585191194) automatically on the push to `main`. Scheduled trigger verified 2026-12-16 — run [#9 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49704790768) via `schedule` on `main` at commit `4812bf4`, starting 02:49 UTC (08:49 Bangladesh time, about 32 minutes after the 02:17 UTC schedule; GitHub schedules can be delayed). Dropbox accepted `Facebook-Ad-Niche-20261216T024933Z-4812bf409e07-run49704790768.bundle` (107,597 bytes), and retention kept 7 bundles (651.03 KiB) and deleted 0. The repository was renamed from `Facebook-Ad-Niche` to `Opportunity-Radar` on 2026-12-15 (old URLs redirect; never reuse the old name). The bundle filename prefix intentionally remains `Facebook-Ad-Niche` because the retention pattern matches it — do not change the prefix without dual-pattern retention first.
 
 #### Backup retention (Dropbox free tier, 2 GB)
 
@@ -245,15 +245,15 @@ So daily and per-push backups cannot fill the 2 GB free-tier account, `.github/s
 
 A backup is a **milestone** (filename suffix `-milestone`) when it lands on `main` with a `v*`/`milestone*` tag, a `feat:`/`feature:`/`release:`/`milestone:` commit subject, or a change of 200+ lines across `src/`, `main.py`, or `config/` — i.e. a big change or feature upgrade, not a docs merge. Scheduled runs never earn the suffix. The restore-verified `ebe26948e0fd` bundle is pinned. Earlier big versions (`217f4a3` two-tab Sheets schema, `bb2f742` API-first scrapers) live inside every newer bundle's full history, so they need no separate bundle. Only files matching the exact bundle naming pattern are ever deleted, never the newest, just-uploaded, or pinned bundle; deletion uses `delete_v2` with `parent_rev`. Manual dispatch offers a `retention_dry_run` input that reports deletions without deleting.
 
-Retention listing needs one extra Dropbox scope: in the Dropbox App Console, open `GitHub-Backup-1-Niche` → Permissions, tick **`files.metadata.read`** (keep `files.content.write`), save, then re-authorize the app with `token_access_type=offline` and update the `DROPBOX_REFRESH_TOKEN` secret — a refresh token issued before the scope was added does not gain it. Until that is done and a retention run is verified, do not claim retention is live; the upload still succeeds and the retention step fails with these instructions.
+Retention listing uses the `files.metadata.read` Dropbox scope, which Dropbox enables automatically as a dependency of `files.content.write` (grey-checked in the App Console). The existing refresh token already carried it — the retention step verified live on 2026-12-15 and again in the scheduled run on 2026-12-16, with no re-authorization or secret change. `files.content.read` is not needed and stays unticked.
 
 **Backup scope and limitations:** The Git bundle preserves committed Git history and refs available to the workflow. It does not include local untracked/ignored files such as `.env` or `credentials.json`, GitHub Actions secrets, Google Sheets data, email records, or Git LFS objects. Keep secrets backed up separately and securely. This is a Git repository backup, not a full application/data backup.
 
 To restore from a downloaded bundle:
 
 ```bash
-git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Facebook-Ad-Niche
-cd Facebook-Ad-Niche
+git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Opportunity-Radar
+cd Opportunity-Radar
 git branch -a
 # Recover the other bundled branches (develop, backup/*, etc.) as local branches:
 git fetch origin 'refs/remotes/origin/*:refs/heads/restored/*'

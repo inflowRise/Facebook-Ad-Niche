@@ -1,4 +1,4 @@
-# Agent Instructions — Facebook-Ad-Niche
+# Agent Instructions — Opportunity-Radar
 
 These rules apply to every IDE and AI assistant working on this
 repository (Antigravity, VS Code, ChatGPT, Muse, Claude, Gemini,
