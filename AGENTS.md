@@ -22,6 +22,41 @@ this one on workflow, this file wins — stop and ask the owner.
   `origin/main`, never check it out to work on it. Always finish a
   session checked out on `develop`.
 
+## Values, variables, and configuration
+
+- Do not scatter hard-coded operational values through code or
+  workflows. Give every meaningful value a descriptive name and
+  one source of truth.
+- Owner or deployment choices that may change without changing
+  program logic — tracks, source lists, geography, limits,
+  thresholds, model names, sheet and worksheet names, hosts,
+  ports, and API versions — belong in `config/settings.py` as
+  named, environment-backed settings. Keep any default there;
+  workflows should pass environment variables, secrets, or
+  repository variables instead of repeating defaults. Secrets
+  come only from environment variables or GitHub secrets, never
+  from literals in code.
+- Fixed policy or domain values — score weights and bounds,
+  batch sizes, timeouts, truncation limits, retryable status
+  codes, endpoint templates, and track or status labels — belong
+  in clearly named `UPPER_SNAKE_CASE` constants in the owning
+  module, or in a shared constants module when reused.
+- A repeated literal is a signal to extract it. Assign meaningful
+  intermediate results to descriptive local variables instead of
+  embedding unexplained expressions in larger statements.
+- The only exceptions are self-evident, one-off literals where a
+  name would add no clarity, such as `0` or `1`, simple indexes
+  or formatting, protocol syntax, and test fixture data. If a
+  value is reused, tunable, policy-bearing, or not obvious from
+  context, name it.
+- When editing code, extract in-scope magic numbers and strings
+  when the change is behavior-preserving. Do not launch an
+  unrelated sweeping refactor; report larger cleanup separately
+  for the owner's approval.
+- Before finishing, review the diff for new magic numbers,
+  magic strings, and duplicated defaults. Remove them or be able
+  to justify why each remaining literal is self-evident.
+
 ## Testing and release
 
 - Run `python run_test.py` (plus any relevant targeted checks)
