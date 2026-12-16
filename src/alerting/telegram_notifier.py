@@ -1,4 +1,5 @@
 import requests
+from http import HTTPStatus
 from typing import List, Optional
 from src.alerting.base import BaseNotifier, logger
 from src.models import Opportunity
@@ -11,6 +12,8 @@ class TelegramNotifier(BaseNotifier):
     Ready for future activation by setting TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID.
     """
     API_URL = "https://api.telegram.org/bot{token}/sendMessage"
+    REQUEST_TIMEOUT_SECONDS = 10
+    PARSE_MODE = "Markdown"
 
     def __init__(self, token: Optional[str] = None, chat_id: Optional[str] = None):
         super().__init__(name="Telegram-Notifier")
@@ -37,10 +40,10 @@ class TelegramNotifier(BaseNotifier):
             )
             resp = requests.post(
                 self.API_URL.format(token=self.token),
-                json={"chat_id": self.chat_id, "text": msg, "parse_mode": "Markdown"},
-                timeout=10
+                json={"chat_id": self.chat_id, "text": msg, "parse_mode": self.PARSE_MODE},
+                timeout=self.REQUEST_TIMEOUT_SECONDS
             )
-            return resp.status_code == 200
+            return resp.status_code == HTTPStatus.OK
         except Exception as e:
             logger.error(f"Telegram dispatch failed: {e}")
             return False

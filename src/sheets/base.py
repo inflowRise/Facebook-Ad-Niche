@@ -1,9 +1,21 @@
 from abc import ABC, abstractmethod
 from typing import List, Dict, Optional
 import logging
+from config.constants import (
+    DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET,
+    DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
+    DEFAULT_GOOGLE_SHEET_WORKSHEET,
+    TRACK_AI_TECH,
+    TRACK_FACEBOOK_ADS,
+    TRACK_LABEL_AI_TECH,
+    TRACK_LABEL_FACEBOOK_ADS,
+)
 from src.models import Opportunity
 
-logger = logging.getLogger("OpportunityRadar.Sheets")
+SHEETS_LOGGER_NAME = "OpportunityRadar.Sheets"
+FACEBOOK_TRACK_KEYWORDS = ("facebook", "fb")
+TECH_TRACK_KEYWORDS = ("tech", "ai")
+logger = logging.getLogger(SHEETS_LOGGER_NAME)
 
 SHEET_COLUMNS = [
     "Date Found",
@@ -20,17 +32,17 @@ SHEET_COLUMNS = [
 ]
 
 DEFAULT_TRACK_WORKSHEETS: Dict[str, str] = {
-    "Facebook Ads": "FacebookAd",
-    "facebook_ads": "FacebookAd",
-    "AI/Tech": "Tech",
-    "ai_tech": "Tech",
+    TRACK_LABEL_FACEBOOK_ADS: DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET,
+    TRACK_FACEBOOK_ADS: DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET,
+    TRACK_LABEL_AI_TECH: DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
+    TRACK_AI_TECH: DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
 }
 
 
 def resolve_worksheet_for_track(
     track: str,
     track_worksheets: Optional[Dict[str, str]] = None,
-    fallback: str = "FacebookAd"
+    fallback: str = DEFAULT_GOOGLE_SHEET_WORKSHEET
 ) -> str:
     """Maps an Opportunity track string to its target Google Sheet tab name."""
     mapping = {**DEFAULT_TRACK_WORKSHEETS, **(track_worksheets or {})}
@@ -42,10 +54,16 @@ def resolve_worksheet_for_track(
         if key.strip().lower() == normalized:
             return sheet_name
 
-    if "facebook" in normalized or "fb" in normalized:
-        return mapping.get("Facebook Ads", "FacebookAd")
-    if "tech" in normalized or "ai" in normalized:
-        return mapping.get("AI/Tech", "Tech")
+    if any(keyword in normalized for keyword in FACEBOOK_TRACK_KEYWORDS):
+        return mapping.get(
+            TRACK_LABEL_FACEBOOK_ADS,
+            DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET,
+        )
+    if any(keyword in normalized for keyword in TECH_TRACK_KEYWORDS):
+        return mapping.get(
+            TRACK_LABEL_AI_TECH,
+            DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
+        )
 
     return fallback
 

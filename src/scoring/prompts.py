@@ -1,8 +1,15 @@
 import json
 from typing import List
+from config.constants import (
+    JSON_INDENT_SPACES,
+    TRACK_LABEL_AI_TECH,
+    TRACK_LABEL_FACEBOOK_ADS,
+)
 from src.models import RawSignal
 
-SYSTEM_PROMPT = """You are an elite Facebook Ads Media Buyer and Venture Scout specializing in identifying unsaturated niche e-commerce product opportunities and high-leverage AI/Tech advancements.
+MAX_SIGNAL_BODY_CHARS = 600
+
+SYSTEM_PROMPT = f"""You are an elite Facebook Ads Media Buyer and Venture Scout specializing in identifying unsaturated niche e-commerce product opportunities and high-leverage AI/Tech advancements.
 
 Your mission: Evaluate raw market signals (Reddit discussions, Google Trends spikes, Meta Ad Library niche queries, Hacker News, Product Hunt) and synthesize them into high-conviction, actionable opportunities.
 
@@ -24,16 +31,16 @@ SCORING CRITERIA:
 OUTPUT FORMAT:
 Return ONLY a valid JSON array of objects. Do not wrap in markdown quotes if possible, or use standard ```json. Each object must have:
 [
-  {
+  {{
     "signal_id": "the original signal id",
-    "track": "Facebook Ads" or "AI/Tech",
+    "track": "{TRACK_LABEL_FACEBOOK_ADS}" or "{TRACK_LABEL_AI_TECH}",
     "opportunity_title": "Concise high-impact title",
     "target_vertical": "e.g. Sleep & Wellness / DTC",
     "demand_score": 8,
     "saturation_score": 3,
     "why_unsaturated": "Precise market gap explanation",
     "actionable_angle": "Concrete ad hook / offer / execution"
-  }
+  }}
 ]
 """
 
@@ -48,8 +55,8 @@ def build_evaluation_prompt(signals: List[RawSignal]) -> str:
             "intent_tags": s.intent_tags,
             "engagement_velocity": s.engagement_velocity,
             "title": s.title,
-            "body": s.body[:600],
+            "body": s.body[:MAX_SIGNAL_BODY_CHARS],
             "url": s.url
         })
 
-    return f"Evaluate the following {len(signals_data)} market signals and extract the best actionable opportunities:\n\n{json.dumps(signals_data, indent=2)}"
+    return f"Evaluate the following {len(signals_data)} market signals and extract the best actionable opportunities:\n\n{json.dumps(signals_data, indent=JSON_INDENT_SPACES)}"

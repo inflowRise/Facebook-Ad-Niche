@@ -54,7 +54,16 @@ KEEP_MILESTONES = 12       # latest milestone ("main version") backups
 KEEP_WEEKLY_WEEKS = 8      # newest backup per ISO week, last 8 weeks
 KEEP_MONTHLY_MONTHS = 12   # newest backup per month, last 12 months
 MAX_BACKUPS = 40           # hard count cap
-MAX_TOTAL_BYTES = 512 * 1024 * 1024  # hard size cap: 512 MiB
+BYTES_PER_KIBIBYTE = 1024
+MAX_TOTAL_MEBIBYTES = 512
+MAX_TOTAL_BYTES = (
+    MAX_TOTAL_MEBIBYTES * BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE
+)  # hard size cap: 512 MiB
+APPROXIMATE_DAYS_PER_MONTH = 31
+UNRANKED_TIER = 99
+DROPBOX_REQUEST_TIMEOUT_SECONDS = 60
+DROPBOX_LIST_FOLDER_LIMIT = 2000
+BUNDLE_FILENAME_PREFIX = "Facebook-Ad-Niche"
 
 # Commits whose bundles are pinned forever (never auto-deleted).
 # ebe26948e0fd: first verified Dropbox backup; restore drill completed
@@ -62,7 +71,7 @@ MAX_TOTAL_BYTES = 512 * 1024 * 1024  # hard size cap: 512 MiB
 PINNED_SHA12 = {"ebe26948e0fd"}
 
 BUNDLE_RE = re.compile(
-    r"^Facebook-Ad-Niche-"
+    r"^" + re.escape(BUNDLE_FILENAME_PREFIX) + r"-"
     r"(?P<ts>\d{8}T\d{6}Z)-"
     r"(?P<sha>[0-9a-f]{12})-"
     r"run(?P<run>\d+)"
@@ -90,7 +99,7 @@ class Entry:
     sha12: str
     milestone: bool
     reasons: list = field(default_factory=list)
-    tier: int = 99
+    tier: int = UNRANKED_TIER
 
 
 def parse_entry(raw):
@@ -137,7 +146,7 @@ def select_retention(entries, now=None, just_uploaded=None):
 
     for entry in ordered:
         entry.reasons = []
-        entry.tier = 99
+        entry.tier = UNRANKED_TIER
 
     # Newest overall and the just-uploaded bundle: never deleted.
     _mark(ordered[0], TIER_NEWEST, "newest")
@@ -168,7 +177,7 @@ def select_retention(entries, now=None, just_uploaded=None):
         _mark(entry, TIER_RUNNING, "running")
 
     # Monthly: newest backup per calendar month, last 12 months.
-    monthly_cutoff = now - timedelta(days=KEEP_MONTHLY_MONTHS * 31)
+    monthly_cutoff = now - timedelta(days=KEEP_MONTHLY_MONTHS * APPROXIMATE_DAYS_PER_MONTH)
     seen_months = set()
     for entry in ordered:
         if entry.timestamp < monthly_cutoff:
@@ -217,7 +226,9 @@ def select_retention(entries, now=None, just_uploaded=None):
 
 # --- Dropbox API ------------------------------------------------------------
 
-API_BASE = "https://api.dropboxapi.com/2"
+DROPBOX_API_HOST = "https://api.dropboxapi.com"
+API_BASE = f"{DROPBOX_API_HOST}/2"
+OAUTH_TOKEN_URL = f"{DROPBOX_API_HOST}/oauth2/token"
 
 
 class DropboxError(Exception):
@@ -268,7 +279,7 @@ def _post_json(url, payload, access_token):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=DROPBOX_REQUEST_TIMEOUT_SECONDS) as response:
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise _safe_error(exc.code, exc.read()) from None
@@ -279,7 +290,7 @@ def _post_json(url, payload, access_token):
 def get_access_token(app_key, app_secret, refresh_token):
     basic = base64.b64encode(f"{app_key}:{app_secret}".encode()).decode()
     request = urllib.request.Request(
-        "https://api.dropboxapi.com/oauth2/token",
+        OAUTH_TOKEN_URL,
         data=urllib.parse.urlencode(
             {"grant_type": "refresh_token", "refresh_token": refresh_token}
         ).encode("utf-8"),
@@ -290,7 +301,7 @@ def get_access_token(app_key, app_secret, refresh_token):
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=60) as response:
+        with urllib.request.urlopen(request, timeout=DROPBOX_REQUEST_TIMEOUT_SECONDS) as response:
             data = json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raise _safe_error(exc.code, exc.read()) from None
@@ -308,7 +319,7 @@ def list_app_folder(access_token):
     data = _post_json(
         f"{API_BASE}/files/list_folder",
         {"path": "", "recursive": False, "include_deleted": False,
-         "limit": 2000},
+         "limit": DROPBOX_LIST_FOLDER_LIMIT},
         access_token,
     )
     while True:
@@ -332,10 +343,11 @@ def delete_entry(access_token, entry):
 # --- Main -------------------------------------------------------------------
 
 def _fmt_bytes(num):
-    if num >= 1024 * 1024:
-        return f"{num / (1024 * 1024):.2f} MiB"
-    if num >= 1024:
-        return f"{num / 1024:.2f} KiB"
+    bytes_per_mebibyte = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE
+    if num >= bytes_per_mebibyte:
+        return f"{num / bytes_per_mebibyte:.2f} MiB"
+    if num >= BYTES_PER_KIBIBYTE:
+        return f"{num / BYTES_PER_KIBIBYTE:.2f} KiB"
     return f"{num} bytes"
 
 

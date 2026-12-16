@@ -2,12 +2,19 @@ import re
 import xml.etree.ElementTree as ET
 from typing import List, Optional
 import requests
+from http import HTTPStatus
 
+from config.constants import (
+    BROWSER_USER_AGENT,
+    SOURCE_ROLE_PAIN_DISCOVERY,
+    TRACK_LABEL_FACEBOOK_ADS,
+)
 from config.settings import settings
 from src.scrapers.base import BaseScraper, logger
 from src.models import RawSignal
 
 
+DEFAULT_INTENT_TAG = "community_discussion"
 BUYER_PAIN_KEYWORDS = {
     "buyer_intent": ["recommend", "looking for", "best ", "worth it", "buy", "alternative", "switch from", "roas", "cpa", "scaling"],
     "pain_point": ["struggling", "problem", "issue", "broken", "hate", "annoying", "expensive", "burned", "fatigue", "ban", "rejected"],
@@ -21,7 +28,7 @@ def _extract_intent_tags(text: str) -> List[str]:
     for tag, keywords in BUYER_PAIN_KEYWORDS.items():
         if any(kw in lowered for kw in keywords):
             tags.append(tag)
-    return tags or ["community_discussion"]
+    return tags or [DEFAULT_INTENT_TAG]
 
 
 class RedditScraper(BaseScraper):
@@ -30,13 +37,41 @@ class RedditScraper(BaseScraper):
     1. Uses Reddit OAuth2 API (oauth.reddit.com) when REDDIT_CLIENT_ID & REDDIT_CLIENT_SECRET are configured.
     2. Falls back to public Reddit JSON (.json) and then RSS (.rss) if unconfigured or rate-limited (403/429).
     """
+    OAUTH_TOKEN_URL = "https://www.reddit.com/api/v1/access_token"
+    OAUTH_HOT_URL_TEMPLATE = "https://oauth.reddit.com/r/{subreddit}/hot?limit={limit}"
+    PUBLIC_HOT_JSON_URL_TEMPLATE = (
+        "https://www.reddit.com/r/{subreddit}/hot.json?limit={limit}"
+    )
+    PUBLIC_HOT_RSS_URL_TEMPLATE = (
+        "https://www.reddit.com/r/{subreddit}/hot/.rss?limit={limit}"
+    )
+    PERMALINK_URL_TEMPLATE = "https://reddit.com{permalink}"
+    ATOM_NAMESPACE = "http://www.w3.org/2005/Atom"
+    DEFAULT_LIMIT_PER_SUBREDDIT = 8
+    REQUEST_TIMEOUT_SECONDS = 8
+    MAX_BODY_CHARS = 1200
+    COMMENT_ENGAGEMENT_WEIGHT = 2
+    ACCEPT_HEADER = (
+        "application/json,text/html,application/xhtml+xml,"
+        "application/xml;q=0.9,*/*;q=0.8"
+    )
+    ACCEPT_LANGUAGE_HEADER = "en-US,en;q=0.5"
+    FALLBACK_HTTP_STATUSES = (
+        HTTPStatus.FORBIDDEN,
+        HTTPStatus.TOO_MANY_REQUESTS,
+    )
     DEFAULT_HEADERS = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 OpportunityRadar/1.0",
-        "Accept": "application/json,text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.5",
+        "User-Agent": BROWSER_USER_AGENT,
+        "Accept": ACCEPT_HEADER,
+        "Accept-Language": ACCEPT_LANGUAGE_HEADER,
     }
 
-    def __init__(self, subreddits: List[str], track: str = "Facebook Ads", limit_per_sub: int = 8):
+    def __init__(
+        self,
+        subreddits: List[str],
+        track: str = TRACK_LABEL_FACEBOOK_ADS,
+        limit_per_sub: int = DEFAULT_LIMIT_PER_SUBREDDIT,
+    ):
         super().__init__(name=f"Reddit-{','.join(subreddits)}", track=track)
         self.subreddits = subreddits
         self.limit = limit_per_sub
@@ -50,13 +85,13 @@ class RedditScraper(BaseScraper):
 
         try:
             resp = requests.post(
-                "https://www.reddit.com/api/v1/access_token",
+                self.OAUTH_TOKEN_URL,
                 auth=(settings.reddit_client_id, settings.reddit_client_secret),
                 data={"grant_type": "client_credentials"},
                 headers={"User-Agent": settings.reddit_user_agent},
-                timeout=8,
+                timeout=self.REQUEST_TIMEOUT_SECONDS,
             )
-            if resp.status_code == 200:
+            if resp.status_code == HTTPStatus.OK:
                 self._oauth_token = resp.json().get("access_token")
                 return self._oauth_token
             logger.warning(f"Reddit OAuth token request failed (HTTP {resp.status_code}). Falling back to public feeds.")
@@ -74,12 +109,14 @@ class RedditScraper(BaseScraper):
             post_id = post.get("id", "")
             title = post.get("title", "").strip()
             selftext = post.get("selftext", "").strip()
-            permalink = f"https://reddit.com{post.get('permalink', '')}"
+            permalink = self.PERMALINK_URL_TEMPLATE.format(
+                permalink=post.get("permalink", "")
+            )
             score = int(post.get("score", 0) or 0)
             num_comments = int(post.get("num_comments", 0) or 0)
             upvote_ratio = float(post.get("upvote_ratio", 0.0) or 0.0)
 
-            body = selftext[:1200] if selftext else "(No body text - link post)"
+            body = selftext[: self.MAX_BODY_CHARS] if selftext else "(No body text - link post)"
             tags = _extract_intent_tags(f"{title} {body}")
 
             signals.append(
@@ -90,13 +127,13 @@ class RedditScraper(BaseScraper):
                     source=f"r/{sub}",
                     url=permalink,
                     track=self.track,
-                    source_role="pain_discovery",
+                    source_role=SOURCE_ROLE_PAIN_DISCOVERY,
                     intent_tags=tags,
                     engagement_velocity={
                         "upvotes": score,
                         "num_comments": num_comments,
                         "upvote_ratio": upvote_ratio,
-                        "engagement_score": score + (num_comments * 2),
+                        "engagement_score": score + (num_comments * self.COMMENT_ENGAGEMENT_WEIGHT),
                     },
                     metadata={
                         "upvotes": score,
@@ -109,13 +146,15 @@ class RedditScraper(BaseScraper):
 
     def _fetch_rss_fallback(self, sub: str) -> List[RawSignal]:
         signals: List[RawSignal] = []
-        rss_url = f"https://www.reddit.com/r/{sub}/hot/.rss?limit={self.limit}"
+        rss_url = self.PUBLIC_HOT_RSS_URL_TEMPLATE.format(
+            subreddit=sub, limit=self.limit
+        )
         try:
-            resp = requests.get(rss_url, headers=self.DEFAULT_HEADERS, timeout=8)
-            if resp.status_code != 200:
+            resp = requests.get(rss_url, headers=self.DEFAULT_HEADERS, timeout=self.REQUEST_TIMEOUT_SECONDS)
+            if resp.status_code != HTTPStatus.OK:
                 return []
             root = ET.fromstring(resp.content)
-            ns = {"atom": "http://www.w3.org/2005/Atom"}
+            ns = {"atom": self.ATOM_NAMESPACE}
             for entry in root.findall("atom:entry", ns)[: self.limit]:
                 title_el = entry.find("atom:title", ns)
                 link_el = entry.find("atom:link", ns)
@@ -127,7 +166,7 @@ class RedditScraper(BaseScraper):
                 raw_id = id_el.text.strip() if id_el is not None and id_el.text else link
                 post_id = re.sub(r"[^a-zA-Z0-9_-]", "", raw_id.split("/")[-1]) or "rss"
                 raw_content = content_el.text if content_el is not None and content_el.text else ""
-                body = re.sub(r"<[^>]+>", " ", raw_content).strip()[:1200] or "(RSS entry)"
+                body = re.sub(r"<[^>]+>", " ", raw_content).strip()[: self.MAX_BODY_CHARS] or "(RSS entry)"
 
                 signals.append(
                     RawSignal(
@@ -137,7 +176,7 @@ class RedditScraper(BaseScraper):
                         source=f"r/{sub} (RSS)",
                         url=link,
                         track=self.track,
-                        source_role="pain_discovery",
+                        source_role=SOURCE_ROLE_PAIN_DISCOVERY,
                         intent_tags=_extract_intent_tags(f"{title} {body}"),
                         engagement_velocity={"api_backed": False},
                         metadata={"subreddit": sub, "fallback": "rss"},
@@ -155,10 +194,12 @@ class RedditScraper(BaseScraper):
             # 1. API-First: OAuth2
             if token:
                 try:
-                    oauth_url = f"https://oauth.reddit.com/r/{sub}/hot?limit={self.limit}"
+                    oauth_url = self.OAUTH_HOT_URL_TEMPLATE.format(
+                        subreddit=sub, limit=self.limit
+                    )
                     headers = {"Authorization": f"bearer {token}", "User-Agent": settings.reddit_user_agent}
-                    resp = requests.get(oauth_url, headers=headers, timeout=8)
-                    if resp.status_code == 200:
+                    resp = requests.get(oauth_url, headers=headers, timeout=self.REQUEST_TIMEOUT_SECONDS)
+                    if resp.status_code == HTTPStatus.OK:
                         children = resp.json().get("data", {}).get("children", [])
                         signals.extend(self._parse_json_children(sub, children))
                         continue
@@ -167,13 +208,15 @@ class RedditScraper(BaseScraper):
                     logger.warning(f"Reddit OAuth r/{sub} error: {e}; falling back to public JSON.")
 
             # 2. Fallback: Public JSON
-            public_url = f"https://www.reddit.com/r/{sub}/hot.json?limit={self.limit}"
+            public_url = self.PUBLIC_HOT_JSON_URL_TEMPLATE.format(
+                    subreddit=sub, limit=self.limit
+                )
             try:
-                resp = requests.get(public_url, headers=self.DEFAULT_HEADERS, timeout=8)
-                if resp.status_code == 200:
+                resp = requests.get(public_url, headers=self.DEFAULT_HEADERS, timeout=self.REQUEST_TIMEOUT_SECONDS)
+                if resp.status_code == HTTPStatus.OK:
                     children = resp.json().get("data", {}).get("children", [])
                     signals.extend(self._parse_json_children(sub, children))
-                elif resp.status_code in (403, 429):
+                elif resp.status_code in self.FALLBACK_HTTP_STATUSES:
                     logger.warning(
                         f"Reddit r/{sub} blocked unauthenticated JSON (HTTP {resp.status_code}). Trying RSS fallback..."
                     )

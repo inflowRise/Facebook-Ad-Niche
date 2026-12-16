@@ -92,6 +92,14 @@ EMAIL_FROM=your_email@gmail.com
 EMAIL_TO=recipient@example.com
 ```
 
+Optional source-selection settings also live in `.env` and fall back to
+named defaults in `config/constants.py` / `config/settings.py`:
+`FACEBOOK_ADS_SUBREDDITS`, `REDDIT_POSTS_PER_SUBREDDIT`,
+`GOOGLE_TRENDS_GEO`, `GOOGLE_TRENDS_SIGNAL_LIMIT`,
+`HACKER_NEWS_SIGNAL_LIMIT`, `PRODUCT_HUNT_SIGNAL_LIMIT`,
+`GITHUB_TRENDING_SIGNAL_LIMIT`, `META_AD_LIBRARY_COUNTRY`, and
+`META_AD_LIBRARY_SEED_KEYWORDS`.
+
 > **Google Service Account Note:** For local development, keep your service-account JSON in the gitignored `credentials.json` file. For GitHub Actions, store its contents in the `GOOGLE_SERVICE_ACCOUNT_JSON` repository secret.
 
 ---
