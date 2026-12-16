@@ -25,6 +25,8 @@ on:
 jobs:
   run-radar:
     runs-on: ubuntu-latest
+    # Same cap as the private scheduled runner.
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository

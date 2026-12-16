@@ -13,6 +13,9 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Normal runs finish in a couple of minutes; cap a hung job
+    # well below GitHub's 6-hour default.
+    timeout-minutes: 10
 
     steps:
       - name: Checkout Repository
