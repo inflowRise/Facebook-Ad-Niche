@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Dropbox backup retention for the Facebook-Ad-Niche repository bundles.
 
-Runs after a successful bundle upload (see .github/workflows/backup.yml)
+Also answers the pre-upload duplicate check (--check-sha12): whether a
+bundle for a given commit already exists, so scheduled/push runs can
+skip re-uploading an unchanged main. Otherwise it runs after a
+successful bundle upload (see .github/workflows/backup.yml)
 and deletes old bundles from the Dropbox app folder so the free-tier
 2 GB account does not fill up. Standard library only.
 
@@ -63,6 +66,12 @@ APPROXIMATE_DAYS_PER_MONTH = 31
 UNRANKED_TIER = 99
 DROPBOX_REQUEST_TIMEOUT_SECONDS = 60
 DROPBOX_LIST_FOLDER_LIMIT = 2000
+# --check-sha12 exit codes: 0 = a bundle for that commit already
+# exists (skip the upload); 10 = none exists (back up now). Any other
+# non-zero exit is an error; the workflow then backs up anyway rather
+# than risk a missing backup over a failed check.
+CHECK_EXIT_ALREADY_BACKED_UP = 0
+CHECK_EXIT_NOT_BACKED_UP = 10
 BUNDLE_FILENAME_PREFIX = "Facebook-Ad-Niche"
 
 # Commits whose bundles are pinned forever (never auto-deleted).
@@ -129,6 +138,15 @@ def parse_entry(raw):
 def _mark(entry, tier, reason):
     entry.reasons.append(reason)
     entry.tier = min(entry.tier, tier)
+
+
+def newest_bundle_for_sha(entries, sha12):
+    """Return the newest bundle entry for a commit, or None."""
+    wanted = (sha12 or "").strip().lower()
+    matches = [e for e in entries if e.sha12.lower() == wanted]
+    if not matches:
+        return None
+    return max(matches, key=lambda e: (e.timestamp, e.name))
 
 
 def select_retention(entries, now=None, just_uploaded=None):
@@ -357,6 +375,10 @@ def main(argv=None):
                         help="report what would be deleted, delete nothing")
     parser.add_argument("--just-uploaded", default="",
                         help="filename uploaded by this workflow run")
+    parser.add_argument("--check-sha12", default="",
+                        help="only check whether a bundle for this "
+                             "12-char commit SHA already exists; exit "
+                             "0 if yes, 10 if no, and change nothing")
     args = parser.parse_args(argv)
 
     secrets = {}
@@ -374,7 +396,7 @@ def main(argv=None):
                                  secrets["DROPBOX_REFRESH_TOKEN"])
         raw_entries = list_app_folder(token)
     except DropboxError as exc:
-        print(f"::error::Dropbox retention could not list the app folder "
+        print(f"::error::Dropbox backup could not list the app folder "
               f"(HTTP {exc.status}): {exc.summary}")
         if exc.missing_scope:
             print("::error::The Dropbox app needs the files.metadata.read "
@@ -382,9 +404,7 @@ def main(argv=None):
                   "GitHub-Backup-1-Niche > Permissions, tick "
                   "files.metadata.read (keep files.content.write), save, "
                   "then re-authorize the app with token_access_type=offline "
-                  "and update the DROPBOX_REFRESH_TOKEN GitHub secret. "
-                  "The backup upload itself already succeeded; only "
-                  "retention cleanup is blocked.")
+                  "and update the DROPBOX_REFRESH_TOKEN GitHub secret.")
         return 1
 
     parsed, ignored = [], 0
@@ -394,6 +414,16 @@ def main(argv=None):
             ignored += 1
         else:
             parsed.append(entry)
+
+    if args.check_sha12:
+        existing = newest_bundle_for_sha(parsed, args.check_sha12)
+        if existing is not None:
+            print(f"Commit {args.check_sha12} is already backed up as "
+                  f"{existing.name}; skipping duplicate upload.")
+            return CHECK_EXIT_ALREADY_BACKED_UP
+        print(f"No bundle for commit {args.check_sha12} yet; "
+              "backing up now.")
+        return CHECK_EXIT_NOT_BACKED_UP
 
     now = datetime.now(timezone.utc)
     keep, delete = select_retention(parsed, now=now,

@@ -308,7 +308,7 @@ The original checkpoint commit is `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a` in 
 
 The workflow `.github/workflows/backup.yml` is active on `main` and configured with the required Dropbox repository Actions secrets. It:
 
-- Runs daily at **02:17 UTC (08:17 Bangladesh time)**, on pushes to `main`, and by manual dispatch.
+- Runs daily at **02:17 UTC (08:17 Bangladesh time)**, on pushes to `main`, and by manual dispatch. Scheduled and push runs first check Dropbox and skip the upload when the current `main` commit is already backed up, so the daily run only uploads when `main` has changed and a push/schedule pair on the same day makes one bundle, not two; manual dispatch always backs up. Public workflow jobs are time-capped (backup/test 10 minutes, manual radar 30) instead of GitHub's 6-hour default.
 - Checks out the complete Git history, creates a Git bundle containing available refs, and verifies the bundle before upload.
 - Refreshes a Dropbox access token at runtime and uploads the bundle to the Dropbox app folder.
 - Uses only the `contents: read` GitHub Actions permission; Dropbox credentials are read from repository Actions secrets, never stored in the repository.
@@ -325,7 +325,7 @@ References: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) an
 
 #### Backup retention (Dropbox free tier, 2 GB)
 
-So daily and per-push backups cannot fill the 2 GB free-tier account, `.github/scripts/dropbox_retention.py` runs after every successful upload and deletes old bundles from the app folder. A bundle is currently ~85 KB, so this is a guardrail for growth, not an emergency. Policy (owner-approved 2026-12-15):
+So backups cannot fill the 2 GB free-tier account, `.github/scripts/dropbox_retention.py` runs after every successful upload and deletes old bundles from the app folder. A bundle is currently ~85 KB, so this is a guardrail for growth, not an emergency. Policy (owner-approved 2026-12-15):
 
 | Kept | Rule |
 |---|---|
