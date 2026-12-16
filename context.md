@@ -1,4 +1,4 @@
-# Project Context: Facebook Ads Niche & AI/Tech Opportunity Radar
+# Project Context: Opportunity Radar — Multi-Sector Niche Research
 
 > **Purpose:** Portable working context for future AI/agent sessions and development across PCs. Keep this file free of API keys, credentials, and personal email addresses.
 
@@ -6,7 +6,7 @@
 
 A portable, zero-cost-first pipeline for discovering emerging, currently under-served **Facebook Ads e-commerce niches** and **AI/Tech opportunities**. It collects public signals, scores opportunities, logs them to track-specific Google Sheet tabs (`FacebookAd` and `Tech`), and can send daily SMTP email digests.
 
-- **Repository:** https://github.com/inflowRise/Facebook-Ad-Niche
+- **Repository:** https://github.com/inflowRise/Opportunity-Radar (renamed 2026-12-15 from `inflowRise/Facebook-Ad-Niche`; old URLs redirect — never reuse the old name, or redirects break)
 - **Default branch:** `main`
 - **Python:** 3.11
 - **Git author:** Use the local Git identity configured on each PC.
@@ -43,9 +43,9 @@ The saved rule pattern is exactly `main` and applies to one branch. It was **re-
 
 The `.github/workflows/test.yml` file on both `main` and `develop` triggers on pull requests targeting `main` / `master`, defines a job named exactly `test`, installs dependencies on Python 3.11, and runs `python run_test.py`. This matches the required `test` status check selected in branch protection.
 
-**PR-triggered validation — passed:** The required `test` job ran and passed on the safeguards PRs ([PR #1 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49497724099), [PR #2 check](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49503684037), PR #3) and on PR #5 (the `AGENTS.md` addition, merged 2026-12-15 after the PR reported clean with the required check satisfied). This confirms the PR trigger, successful required job execution, and the merge gate end to end.
+**PR-triggered validation — passed:** The required `test` job ran and passed on the safeguards PRs ([PR #1 check](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49497724099), [PR #2 check](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49503684037), PR #3) and on PR #5 (the `AGENTS.md` addition, merged 2026-12-15 after the PR reported clean with the required check satisfied). This confirms the PR trigger, successful required job execution, and the merge gate end to end.
 
-**Step 6 — force-push and deletion protection:** In the saved rule, `Allow force pushes` and `Allow deletions` are unchecked and "Do not allow bypassing the above settings" is checked (applies to administrators; re-verified 2026-12-15 evening). Review at https://github.com/inflowRise/Facebook-Ad-Niche/settings/branches.
+**Step 6 — force-push and deletion protection:** In the saved rule, `Allow force pushes` and `Allow deletions` are unchecked and "Do not allow bypassing the above settings" is checked (applies to administrators; re-verified 2026-12-15 evening). Review at https://github.com/inflowRise/Opportunity-Radar/settings/branches.
 
 **Verification boundary:** Rule details were verified in the GitHub settings UI (creation screenshots plus a read-only re-verification of the saved rule on 2026-12-15 evening, confirming PR required, status checks required with `test` selected, branches up to date, no force pushes/deletions, no bypass). The connected GitHub integration cannot independently read the branch-protection API (403), so do not claim API verification.
 
@@ -103,24 +103,24 @@ Verified configuration:
 - Dropbox app: `GitHub-Backup-1-Niche`, App folder access, OAuth scope `files.content.write`.
 - Required Actions secrets configured: `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN`.
 
-**Operational proof (2026-12-15):** Manual workflow_dispatch run [#3 succeeded](https://github.com/inflowRise/Facebook-Ad-Niche/actions/runs/49574424091) on `main` at commit `ebe26948`. The log confirms bundle creation and verification and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was verified in Dropbox at `Apps/GitHub-Backup-1-Niche` (76.77 KB). Therefore the manual end-to-end backup path is operational.
+**Operational proof (2026-12-15):** Manual workflow_dispatch run [#3 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49574424091) on `main` at commit `ebe26948`. The log confirms bundle creation and verification and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was verified in Dropbox at `Apps/GitHub-Backup-1-Niche` (76.77 KB). Therefore the manual end-to-end backup path is operational.
 
 **Recovery / rotation:** If Dropbox authorization must be rotated, authorize the same Dropbox app with OAuth 2 authorization-code flow and `token_access_type=offline`, then update all three Actions secrets together. Never expose their values in Git, documentation, logs, screenshots, or chat.
 
-**Remaining validation (not yet complete):**
-- Confirm the scheduled 02:17 UTC run fires successfully on its own.
-- Confirm a push to `main` independently triggers a successful backup.
-Do not claim these validations complete without evidence.
+**Trigger validation complete:**
+- Push trigger: backup run [#4 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49585191194) automatically on the 2026-12-15 push to `main`.
+- Scheduled trigger: run [#9 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49704790768) via `schedule` on `main` (`4812bf4`) on 2026-12-16, starting 02:49 UTC / 08:49 Bangladesh time (about 32 minutes after the 02:17 UTC schedule — GitHub schedule delay). Dropbox accepted `Facebook-Ad-Niche-20261216T024933Z-4812bf409e07-run49704790768.bundle` (107,597 bytes); retention kept 7 bundles (651.03 KiB), deleted 0.
+- Post-rename manual run [#8 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49604383531) on 2026-12-15, confirming the backup survived the rename. Bundle filenames intentionally keep the `Facebook-Ad-Niche` prefix (retention pattern) — do not change it without dual-pattern retention first.
 
-**Backup retention (added 2026-12-15; live verification pending):** Owner asked to limit Dropbox backups (2 GB free tier), keeping running versions plus main/milestone versions. Implemented in `.github/scripts/dropbox_retention.py`, run by `backup.yml` after each successful upload, unit-tested in `tests/test_backup_retention.py` (also run by the required `test` CI job). Keep the union of: latest 14 sequential backups; latest 12 milestone backups (newest bundle per milestone commit) plus pinned `ebe26948e0fd` (restore-verified, never auto-deleted); newest backup per ISO week for 8 weeks; newest per month for 12 months. Hard caps: 40 bundles and 512 MiB total for this repo (25% of 2 GB); lowest-priority/oldest deleted first; newest, just-uploaded, and pinned never deleted; only exact-pattern bundle files in the app-folder root are touched, deleted via `delete_v2` with `parent_rev`. Milestone = `-milestone` filename suffix, earned on push/manual (never scheduled) by a `v*`/`milestone*` tag on HEAD, a `feat:`/`feature:`/`release:`/`milestone:` subject in HEAD or the merged commits, or 200+ changed lines in `src/`/`main.py`/`config/` vs the first parent (validated against history: `bb2f742` = 553 lines, `217f4a3` = 284, docs merges = 0; those early big versions are inside every newer bundle's history). Manual dispatch has a `retention_dry_run` input. **Blocked on owner action before it can run live:** Dropbox app `GitHub-Backup-1-Niche` currently has only `files.content.write`; listing needs `files.metadata.read` ticked in the App Console Permissions, then re-authorization with `token_access_type=offline` and updating `DROPBOX_REFRESH_TOKEN` (old refresh tokens do not gain new scopes). Until a retention run is verified in Actions, do not claim retention is operational; uploads still succeed and the retention step fails loudly with instructions.
+**Backup retention (added 2026-12-15; verified live 2026-12-15/16):** Owner asked to limit Dropbox backups (2 GB free tier), keeping running versions plus main/milestone versions. Implemented in `.github/scripts/dropbox_retention.py`, run by `backup.yml` after each successful upload, unit-tested in `tests/test_backup_retention.py` (also run by the required `test` CI job). Keep the union of: latest 14 sequential backups; latest 12 milestone backups (newest bundle per milestone commit) plus pinned `ebe26948e0fd` (restore-verified, never auto-deleted); newest backup per ISO week for 8 weeks; newest per month for 12 months. Hard caps: 40 bundles and 512 MiB total for this repo (25% of 2 GB); lowest-priority/oldest deleted first; newest, just-uploaded, and pinned never deleted; only exact-pattern bundle files in the app-folder root are touched, deleted via `delete_v2` with `parent_rev`. Milestone = `-milestone` filename suffix, earned on push/manual (never scheduled) by a `v*`/`milestone*` tag on HEAD, a `feat:`/`feature:`/`release:`/`milestone:` subject in HEAD or the merged commits, or 200+ changed lines in `src/`/`main.py`/`config/` vs the first parent (validated against history: `bb2f742` = 553 lines, `217f4a3` = 284, docs merges = 0; those early big versions are inside every newer bundle's history). Manual dispatch has a `retention_dry_run` input. **Blocked on owner action before it can run live:** Dropbox app `GitHub-Backup-1-Niche` currently has only `files.content.write`; listing needs `files.metadata.read` ticked in the App Console Permissions, then re-authorization with `token_access_type=offline` and updating `DROPBOX_REFRESH_TOKEN` (old refresh tokens do not gain new scopes). Until a retention run is verified in Actions, do not claim retention is operational; uploads still succeed and the retention step fails loudly with instructions.
 
 **Scope:** Git bundle covers committed Git history and refs fetched by the workflow. It excludes local ignored/untracked files (including `.env` and `credentials.json`), GitHub Actions secrets, external Google Sheets/email data, and Git LFS objects. Back up those separately and securely. This is not a full application/data backup.
 
 Restore a downloaded bundle with:
 
 ```bash
-git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Facebook-Ad-Niche
-cd Facebook-Ad-Niche
+git clone Facebook-Ad-Niche-YYYYMMDDTHHMMSSZ-SHA-runID.bundle Opportunity-Radar
+cd Opportunity-Radar
 git branch -a
 # Recover the other bundled branches (develop, backup/*, etc.) as local branches:
 git fetch origin 'refs/remotes/origin/*:refs/heads/restored/*'
@@ -137,7 +137,7 @@ Evidence, using the exact bundle from manual backup run #3 (`Facebook-Ad-Niche-2
 - `python run_test.py` passed (exit 0, all 5 steps) in a fresh venv with `requirements.txt` installed. The drill ran on Python 3.12.3; CI remains the Python 3.11 reference.
 - The original downloaded bundle and the real repository were not modified during the drill.
 
-Step 8 completion criteria are therefore met. Scheduled-trigger and successful push-trigger backup validation remain pending (see Step 7).
+Step 8 completion criteria are therefore met, and scheduled-trigger and push-trigger backup validation are also complete (see Step 7).
 
 ## 3. Multi-PC Development Workflow
 
