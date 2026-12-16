@@ -98,9 +98,15 @@ this one on workflow, this file wins — stop and ask the owner.
   (or a local gitignored clone) — never commit cache or output
   state here to make it persist. The cache mechanism (code)
   is public so anyone can run their own copy; the cache state
-  (data) is private. The main/production cache lives in the
-  private deployment (its own Actions cache); a local clone is
-  a parallel development system, and its local cache is
+  (data) is private. The main/production cache lives on the
+  private side: in the owner's Google Sheet (`SignalState` tab)
+  when the private deployment sets `SIGNAL_CACHE_BACKEND=sheets`,
+  otherwise in the private deployment's own Actions cache. The
+  `SignalState` tab is machine-owned — never edit, sort, or
+  repurpose it manually — dry-runs read state but never write it
+  on either backend, and a failed state read must disable saving
+  for that run rather than overwrite stored state. A local clone
+  is a parallel development system, and its local cache is
   disposable development state, not the production cache.
   Cache state must stay structured and bounded: identity and
   momentum metadata only (never raw titles, bodies, URLs, or

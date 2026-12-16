@@ -35,6 +35,9 @@ SOURCE_ROLE_PAIN_DISCOVERY = "pain_discovery"
 DEFAULT_GOOGLE_SHEET_WORKSHEET = "FacebookAd"
 DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET = "FacebookAd"
 DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET = "Tech"
+# Machine-owned tab for signal-cache state when the sheets backend is
+# selected; it must differ from the opportunity tabs above.
+DEFAULT_GOOGLE_SHEET_SIGNAL_STATE_WORKSHEET = "SignalState"
 
 # Model and service defaults. Environment variables in config.settings can
 # override these without code changes.
@@ -56,6 +59,12 @@ DEFAULT_SERPAPI_DAILY_LIMIT = 5
 # bounds the file size no matter how many signals are collected.
 DEFAULT_SIGNAL_CACHE_RETENTION_DAYS = 90
 DEFAULT_SIGNAL_CACHE_MAX_ENTRIES = 5000
+# Signal-cache storage backend: a local gitignored JSON file by default
+# (local runs and forks), or a machine-owned worksheet in the configured
+# Google Sheet for ephemeral deployments where no local file persists.
+SIGNAL_CACHE_BACKEND_FILE = "file"
+SIGNAL_CACHE_BACKEND_SHEETS = "sheets"
+DEFAULT_SIGNAL_CACHE_BACKEND = SIGNAL_CACHE_BACKEND_FILE
 
 # Source-selection defaults used by the radar pipeline. Each can be
 # overridden through config.settings environment variables.

@@ -31,11 +31,23 @@ Dropbox credentials, gathered signals, signal-cache state (`data/cache/`,
 gitignored), run output (`output/`, gitignored), live results, and the
 schedule/secrets for live production runs. Signal collection, AI
 analysis, sheet appends, and stored signal/cache state all happen on the
-private side; only the cache mechanism (code) is public. The production
-cache lives in the private deployment's own Actions cache and stores
-structured identity/momentum metadata only — never raw titles, bodies,
-or URLs — pruned after `SIGNAL_CACHE_RETENTION_DAYS` (default 90) and
-capped at `SIGNAL_CACHE_MAX_ENTRIES` (default 5000), so it stays small.
+private side; only the cache mechanism (code) is public. The cache
+stores structured identity/momentum metadata only — never raw titles,
+bodies, or URLs — pruned after `SIGNAL_CACHE_RETENTION_DAYS` (default
+90) and capped at `SIGNAL_CACHE_MAX_ENTRIES` (default 5000), so it
+stays small. Its backend is selectable with `SIGNAL_CACHE_BACKEND`:
+`file` (default) keeps state in the local gitignored
+`data/cache/signal_state.json`, while `sheets` keeps it in a
+machine-owned `SignalState` tab of the configured Google Sheet — the
+right choice for an ephemeral private deployment, where no local file
+persists between runs and the state then lives in the owner's own
+sheet instead of a runner cache. The `SignalState` tab is created on
+the first live run, carries warning-only protection, and must not be
+edited or sorted manually; dry-runs read it but never write it, and a
+failed read disables saving for that run rather than overwriting
+stored state. Switching from `file` to `sheets` seeds the tab from the
+existing cache file on the first live run if that file is present, so
+momentum history carries over.
 A local clone is a parallel development system; its local cache is
 disposable and is not the production cache. The one
 scheduled run in this public repository is the owner's code/history
@@ -205,7 +217,11 @@ own scheduled copy, do the equivalent with your own credentials:
   `GEMINI_API_KEY` (and/or `OPENROUTER_API_KEY`), `GOOGLE_SHEET_ID`,
   `GOOGLE_SERVICE_ACCOUNT_JSON` (the entire contents of your
   service-account JSON), plus optional `SMTP_*` / `EMAIL_FROM` /
-  `EMAIL_TO` for the digest.
+  `EMAIL_TO` for the digest. Set `SIGNAL_CACHE_BACKEND=sheets` in
+  that workflow's environment so signal state persists in your
+  sheet's `SignalState` tab between ephemeral runs; without it, each
+  run starts with an empty file cache unless your workflow restores
+  `data/cache/` itself.
 - **Or schedule locally** on your own PC (Task Scheduler / cron) with
   your local `.env` and `credentials.json`.
 - If you fork this repository publicly and add a schedule to the fork,

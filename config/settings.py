@@ -13,6 +13,7 @@ from config.constants import (
     DEFAULT_GEMINI_MODEL,
     DEFAULT_GITHUB_TRENDING_SIGNAL_LIMIT,
     DEFAULT_GOOGLE_SHEET_FACEBOOK_WORKSHEET,
+    DEFAULT_GOOGLE_SHEET_SIGNAL_STATE_WORKSHEET,
     DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
     DEFAULT_GOOGLE_SHEET_WORKSHEET,
     DEFAULT_GOOGLE_TRENDS_SIGNAL_LIMIT,
@@ -26,6 +27,7 @@ from config.constants import (
     DEFAULT_REDDIT_POSTS_PER_SUBREDDIT,
     DEFAULT_REDDIT_USER_AGENT,
     DEFAULT_SERPAPI_DAILY_LIMIT,
+    DEFAULT_SIGNAL_CACHE_BACKEND,
     DEFAULT_SIGNAL_CACHE_MAX_ENTRIES,
     DEFAULT_SIGNAL_CACHE_RETENTION_DAYS,
     DEFAULT_SMTP_HOST,
@@ -206,6 +208,14 @@ class Settings:
             DEFAULT_GOOGLE_SHEET_TECH_WORKSHEET,
         )
     )
+    # Machine-owned tab holding signal-cache state when
+    # SIGNAL_CACHE_BACKEND=sheets (see src/cache.py).
+    google_sheet_signal_state_worksheet: str = field(
+        default_factory=lambda: _env_str(
+            "GOOGLE_SHEET_SIGNAL_STATE_WORKSHEET",
+            DEFAULT_GOOGLE_SHEET_SIGNAL_STATE_WORKSHEET,
+        )
+    )
     google_service_account_file: Optional[str] = field(
         default_factory=lambda: _env_str(
             "GOOGLE_SERVICE_ACCOUNT_FILE",
@@ -271,7 +281,16 @@ class Settings:
         )
     )
 
-    # Signal-cache bounds (structured metadata only; see src/cache.py).
+    # Signal-cache backend and bounds (structured metadata only; see
+    # src/cache.py). The file backend is the default for local runs and
+    # forks; an ephemeral private deployment can select the sheets
+    # backend so state persists in its own Google Sheet instead of a
+    # local file that would not survive between runs.
+    signal_cache_backend: str = field(
+        default_factory=lambda: _env_str(
+            "SIGNAL_CACHE_BACKEND", DEFAULT_SIGNAL_CACHE_BACKEND
+        )
+    )
     signal_cache_retention_days: int = field(
         default_factory=lambda: _env_int(
             "SIGNAL_CACHE_RETENTION_DAYS",
