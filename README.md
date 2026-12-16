@@ -27,8 +27,13 @@ repository-backup workflow.
 
 **Not in this repository:** the owner's Google Sheet ID or link, Gemini /
 OpenRouter API keys, Google service-account JSON, email credentials,
-Dropbox credentials, live results, and the schedule/secrets for live
-production runs. The owner's scheduled live runs execute from a separate
+Dropbox credentials, gathered signals, signal-cache state (`data/cache/`,
+gitignored), run output (`output/`, gitignored), live results, and the
+schedule/secrets for live production runs. Signal collection, AI
+analysis, sheet appends, and stored signal/cache state all happen on the
+private side; only the cache mechanism (code) is public. The one
+scheduled run in this public repository is the owner's code/history
+backup to Dropbox — it never contains signals, results, or secrets. The owner's scheduled live runs execute from a separate
 private deployment that checks out this repository's `main` branch, injects
 the owner's secrets as environment variables, and writes to the owner's
 sheet — so merging to `main` is what deploys a change to production.

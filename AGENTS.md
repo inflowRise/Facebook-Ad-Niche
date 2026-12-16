@@ -84,11 +84,21 @@ this one on workflow, this file wins — stop and ask the owner.
   It contains the code, tests, documentation, generic defaults,
   placeholder configuration (`.env.example`), a manual
   dry-run-by-default radar workflow, the CI test workflow, and
-  the owner's repository-backup workflow.
+  the owner's repository-backup workflow. The backup workflow
+  stays in this public repository by owner decision; it is the
+  only scheduled run here, and it backs up code/history only,
+  never signals, results, or secrets.
 - It does not contain the owner's Google Sheet ID or link, API
   keys, Google service-account JSON, email credentials, Dropbox
-  credentials, live results, or the schedule and secrets for
-  live production runs. Keep personal deployment values out of
+  credentials, gathered signals, signal-cache state
+  (`data/cache/`), run output (`output/`), live results, or
+  the schedule and secrets for live production runs. Signal
+  collection, AI analysis, sheet appends, alerts, and any
+  stored signal/cache state belong to the private deployment
+  (or a local gitignored clone) — never commit cache or output
+  state here to make it persist. The cache mechanism (code)
+  is public so anyone can run their own copy; the cache state
+  (data) is private. Keep personal deployment values out of
   it: no personal Google Sheet IDs/links, account names, email
   addresses, or keys in code, docs, or workflow defaults. Such
   values come only from a local gitignored `.env` /
@@ -103,7 +113,10 @@ this one on workflow, this file wins — stop and ask the owner.
   writes to the owner's Google Sheet. Its logs and artifacts
   stay private. The runner is ephemeral: no local cache,
   `output/`, `.env`, or `credentials.json` file persists
-  between runs.
+  between runs unless the private deployment itself provides
+  private persistent storage for it (for example its own
+  Actions cache). Do not work around ephemerality by storing
+  state in this public repository.
 - Therefore merging to `main` is deploying: the next scheduled
   private run uses the merged code automatically. Changes on
   `develop` or in a local clone do not affect production until
