@@ -39,10 +39,10 @@ stays small. Its backend is selectable with `SIGNAL_CACHE_BACKEND`:
 `data/cache/signal_state.json`, while `sheets` keeps it in a
 machine-owned `SignalState` tab of the configured Google Sheet — the
 backend the local production runner uses, so production state lives in
-the owner's own sheet and the local cache file stays disposable. The `SignalState` tab is created on
-the first live run, carries warning-only protection, and must not be
-edited or sorted manually; dry-runs read it but never write it, and a
-failed read disables saving for that run rather than overwriting
+the owner's own sheet and the local cache file stays disposable. 
+The `SignalState` tab is created on the first live run, carries warning-only protection, 
+and must not be edited or sorted manually; dry-runs read it but never write it, 
+and a failed read disables saving for that run rather than overwriting
 stored state. Switching from `file` to `sheets` seeds the tab from the
 existing cache file on the first live run if that file is present, so
 momentum history carries over.
