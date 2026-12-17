@@ -6,7 +6,7 @@
 
 ## ⚡ Key Highlights
 
-- **Zero-Cost & Free-Tier First**: Leverages free public data feeds (Reddit JSON, Google Trends RSS, Meta Ad Library checks, Hacker News API, Product Hunt Atom, GitHub Trending) and free-tier AI APIs.
+- **Zero-Cost & Free-Tier First**: Leverages free public data feeds (Reddit JSON, Google Trends RSS, Meta Ad Library checks, Hacker News API, Product Hunt Atom, GitHub Trending, Wikipedia pageviews, YouTube Data API) and free-tier AI APIs.
 - **Dual AI Scoring with Fallback**: Primary scoring via **Google AI Studio (Gemini)** with automatic fallback to **OpenRouter** and an offline deterministic rule-based engine.
 - **Target Google Sheet Synchronization**: Automatically appends scored opportunities to the Google Sheet configured via the `GOOGLE_SHEET_ID` environment variable (no personal sheet ID is stored in this public repository).
 - **Daily Alert Digests**: Automated HTML & Plain-Text daily email digests with color-coded opportunity scores, hook angles, and direct competitor links.
@@ -159,6 +159,10 @@ fall back to named defaults in `config/constants.py` /
 `REDDIT_POSTS_PER_SUBREDDIT`, `GOOGLE_TRENDS_GEO`,
 `GOOGLE_TRENDS_SIGNAL_LIMIT`, `HACKER_NEWS_SIGNAL_LIMIT`,
 `PRODUCT_HUNT_SIGNAL_LIMIT`, `GITHUB_TRENDING_SIGNAL_LIMIT`,
+`WIKIPEDIA_SEED_ARTICLES`, `WIKIPEDIA_PROJECT`, `WIKIPEDIA_SIGNAL_LIMIT`,
+`YOUTUBE_API_KEY` (optional; the YouTube source is skipped without it),
+`YOUTUBE_SEED_KEYWORDS`, `YOUTUBE_REGION_CODE`, `YOUTUBE_SIGNAL_LIMIT`,
+`YOUTUBE_RESULTS_PER_KEYWORD`, `YOUTUBE_LOOKBACK_DAYS`,
 `META_AD_LIBRARY_COUNTRY`, and `META_AD_LIBRARY_SEED_KEYWORDS`.
 
 > **Google Service Account Note:** For local runs, keep your

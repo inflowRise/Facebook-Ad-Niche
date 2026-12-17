@@ -164,7 +164,7 @@ The project is developed alternately from two Windows PCs (institution PC and ho
 
 ### Pipeline Modules
 - `src/models.py` and `src/radar.py` — Data models and pipeline orchestration.
-- `src/scrapers/` — Public-signal collectors (Reddit, Google Trends, Meta Ad Library, Hacker News, Product Hunt, GitHub Trending).
+- `src/scrapers/` — Public-signal collectors (Reddit, Google Trends, Meta Ad Library, Hacker News, Product Hunt, GitHub Trending, Wikipedia pageviews, YouTube trends). Facebook Ads track also runs `wikipedia_pageviews.py` (keyless; seed-article momentum) and `youtube_trends.py` (needs the owner's `YOUTUBE_API_KEY`; dormant without it).
 - `src/scoring/` — Gemini primary scorer, OpenRouter fallback, and deterministic mock scorer.
 - `src/cache.py` — Structured, bounded signal-state cache with file (default) and Google Sheets (`SignalState` tab) backends.
 - `src/sheets/` — Google Sheets schema, live client, and mock client.
@@ -179,7 +179,7 @@ Keep values out of this file. Relevant variable names include:
 - Signal cache: `SIGNAL_CACHE_BACKEND` (`file` default, or `sheets`), `SIGNAL_CACHE_RETENTION_DAYS`, `SIGNAL_CACHE_MAX_ENTRIES`
 - Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_TO`
 - Pipeline: `RADAR_TRACKS`, `MIN_NET_SCORE_ALERT`, `MAX_OPPORTUNITIES_PER_RUN`, `DRY_RUN`, `MOCK_MODE`
-- Source selection: `FACEBOOK_ADS_SUBREDDITS`, `REDDIT_POSTS_PER_SUBREDDIT`, `GOOGLE_TRENDS_GEO`, `GOOGLE_TRENDS_SIGNAL_LIMIT`, `HACKER_NEWS_SIGNAL_LIMIT`, `PRODUCT_HUNT_SIGNAL_LIMIT`, `GITHUB_TRENDING_SIGNAL_LIMIT`, `META_AD_LIBRARY_COUNTRY`, `META_AD_LIBRARY_SEED_KEYWORDS`
+- Source selection: `WIKIPEDIA_SEED_ARTICLES`, `WIKIPEDIA_PROJECT`, `WIKIPEDIA_SIGNAL_LIMIT`, `YOUTUBE_API_KEY`, `YOUTUBE_SEED_KEYWORDS`, `YOUTUBE_REGION_CODE`, `YOUTUBE_SIGNAL_LIMIT`, `YOUTUBE_RESULTS_PER_KEYWORD`, `YOUTUBE_LOOKBACK_DAYS`, `FACEBOOK_ADS_SUBREDDITS`, `REDDIT_POSTS_PER_SUBREDDIT`, `GOOGLE_TRENDS_GEO`, `GOOGLE_TRENDS_SIGNAL_LIMIT`, `HACKER_NEWS_SIGNAL_LIMIT`, `PRODUCT_HUNT_SIGNAL_LIMIT`, `GITHUB_TRENDING_SIGNAL_LIMIT`, `META_AD_LIBRARY_COUNTRY`, `META_AD_LIBRARY_SEED_KEYWORDS`
 - Named values: owner/deployment choices are environment-backed settings in `config/settings.py`; shared fixed defaults/labels are in `config/constants.py`; module policy values are named constants in the owning module.
 
 ### GitHub Actions

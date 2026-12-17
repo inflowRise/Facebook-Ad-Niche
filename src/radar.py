@@ -12,7 +12,9 @@ from src.scrapers import (
     MetaAdLibraryChecker,
     HackerNewsScraper,
     ProductHuntScraper,
-    GitHubTrendingScraper
+    GitHubTrendingScraper,
+    WikipediaPageviewsScraper,
+    YouTubeTrendScraper,
 )
 from src.scoring import OpportunityScoringEngine
 from src.sheets import GoogleSheetsClient, MockSheetsLogger
@@ -106,9 +108,27 @@ class OpportunityRadar:
                 country=settings.meta_ad_library_country,
             )
 
+            wikipedia = WikipediaPageviewsScraper(
+                seed_articles=settings.wikipedia_seed_articles,
+                project=settings.wikipedia_project,
+                limit=settings.wikipedia_signal_limit,
+                track=TRACK_LABEL_FACEBOOK_ADS,
+            )
+            youtube = YouTubeTrendScraper(
+                api_key=settings.youtube_api_key,
+                seed_keywords=settings.youtube_seed_keywords,
+                limit=settings.youtube_signal_limit,
+                results_per_keyword=settings.youtube_results_per_keyword,
+                lookback_days=settings.youtube_lookback_days,
+                region_code=settings.youtube_region_code,
+                track=TRACK_LABEL_FACEBOOK_ADS,
+            )
+
             signals.extend(reddit_fb.run())
             signals.extend(gtrends.run())
             signals.extend(meta_adlib.run())
+            signals.extend(wikipedia.run())
+            signals.extend(youtube.run())
 
         # Track 2: AI / Tech Advancements Focus
         if TRACK_AI_TECH in self.tracks:

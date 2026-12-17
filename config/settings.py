@@ -32,6 +32,13 @@ from config.constants import (
     DEFAULT_SIGNAL_CACHE_RETENTION_DAYS,
     DEFAULT_SMTP_HOST,
     DEFAULT_SMTP_PORT,
+    DEFAULT_WIKIPEDIA_PROJECT,
+    DEFAULT_WIKIPEDIA_SEED_ARTICLES,
+    DEFAULT_WIKIPEDIA_SIGNAL_LIMIT,
+    DEFAULT_YOUTUBE_LOOKBACK_DAYS,
+    DEFAULT_YOUTUBE_RESULTS_PER_KEYWORD,
+    DEFAULT_YOUTUBE_SEED_KEYWORDS,
+    DEFAULT_YOUTUBE_SIGNAL_LIMIT,
     OUTPUT_DIR_NAME,
 )
 
@@ -158,6 +165,52 @@ class Settings:
         )
     )
 
+    wikipedia_project: str = field(
+        default_factory=lambda: _env_str(
+            "WIKIPEDIA_PROJECT", DEFAULT_WIKIPEDIA_PROJECT
+        )
+    )
+    wikipedia_signal_limit: int = field(
+        default_factory=lambda: _env_int(
+            "WIKIPEDIA_SIGNAL_LIMIT", DEFAULT_WIKIPEDIA_SIGNAL_LIMIT
+        )
+    )
+    wikipedia_seed_articles_raw: str = field(
+        default_factory=lambda: _env_str(
+            "WIKIPEDIA_SEED_ARTICLES",
+            ",".join(DEFAULT_WIKIPEDIA_SEED_ARTICLES),
+        )
+    )
+    youtube_api_key: Optional[str] = field(
+        default_factory=lambda: _env_str("YOUTUBE_API_KEY")
+    )
+    youtube_region_code: str = field(
+        default_factory=lambda: _env_str(
+            "YOUTUBE_REGION_CODE", DEFAULT_COUNTRY_CODE
+        )
+    )
+    youtube_signal_limit: int = field(
+        default_factory=lambda: _env_int(
+            "YOUTUBE_SIGNAL_LIMIT", DEFAULT_YOUTUBE_SIGNAL_LIMIT
+        )
+    )
+    youtube_results_per_keyword: int = field(
+        default_factory=lambda: _env_int(
+            "YOUTUBE_RESULTS_PER_KEYWORD", DEFAULT_YOUTUBE_RESULTS_PER_KEYWORD
+        )
+    )
+    youtube_lookback_days: int = field(
+        default_factory=lambda: _env_int(
+            "YOUTUBE_LOOKBACK_DAYS", DEFAULT_YOUTUBE_LOOKBACK_DAYS
+        )
+    )
+    youtube_seed_keywords_raw: str = field(
+        default_factory=lambda: _env_str(
+            "YOUTUBE_SEED_KEYWORDS",
+            ",".join(DEFAULT_YOUTUBE_SEED_KEYWORDS),
+        )
+    )
+
     @property
     def facebook_ads_subreddits(self) -> List[str]:
         return _parse_csv(self.facebook_ads_subreddits_raw)
@@ -165,6 +218,14 @@ class Settings:
     @property
     def meta_ad_library_seed_keywords(self) -> List[str]:
         return _parse_csv(self.meta_ad_library_seed_keywords_raw)
+
+    @property
+    def wikipedia_seed_articles(self) -> List[str]:
+        return _parse_csv(self.wikipedia_seed_articles_raw)
+
+    @property
+    def youtube_seed_keywords(self) -> List[str]:
+        return _parse_csv(self.youtube_seed_keywords_raw)
 
     # AI API keys and models
     gemini_api_key: Optional[str] = field(
