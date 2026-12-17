@@ -92,6 +92,30 @@ DEFAULT_META_AD_LIBRARY_SEED_KEYWORDS = (
     "ergonomic seat cushion",
 )
 
+# Wikipedia pageviews source (Facebook Ads track): public, keyless API.
+# Seed articles are canonical English Wikipedia titles for consumer niches;
+# a missing title is skipped by the scraper, so the owner can tune the list.
+DEFAULT_WIKIPEDIA_PROJECT = "en.wikipedia"
+DEFAULT_WIKIPEDIA_SIGNAL_LIMIT = 8
+DEFAULT_WIKIPEDIA_SEED_ARTICLES = (
+    "Air_purifier",
+    "Light_therapy",
+    "Weighted_blanket",
+    "Standing_desk",
+    "Kombucha",
+    "Sleep_hygiene",
+    "Probiotic",
+    "Back_pain",
+)
+
+# YouTube Data API source (Facebook Ads track): needs the owner's own free
+# API key. Seed keywords default to the same product phrases used for the
+# Meta Ad Library check so both sources look at the same niches.
+DEFAULT_YOUTUBE_SEED_KEYWORDS = DEFAULT_META_AD_LIBRARY_SEED_KEYWORDS
+DEFAULT_YOUTUBE_SIGNAL_LIMIT = 10
+DEFAULT_YOUTUBE_RESULTS_PER_KEYWORD = 2
+DEFAULT_YOUTUBE_LOOKBACK_DAYS = 14
+
 # Local file and directory names.
 OUTPUT_DIR_NAME = "output"
 DATA_DIR_NAME = "data"

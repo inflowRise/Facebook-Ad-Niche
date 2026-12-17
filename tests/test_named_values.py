@@ -42,6 +42,18 @@ class NamedValuesTests(unittest.TestCase):
         self.assertEqual(settings.github_trending_signal_limit, 8)
         self.assertEqual(settings.meta_ad_library_country, "US")
         self.assertEqual(len(settings.meta_ad_library_seed_keywords), 10)
+        self.assertEqual(settings.wikipedia_project, "en.wikipedia")
+        self.assertEqual(settings.wikipedia_signal_limit, 8)
+        self.assertEqual(len(settings.wikipedia_seed_articles), 8)
+        self.assertIsNone(settings.youtube_api_key)
+        self.assertEqual(settings.youtube_signal_limit, 10)
+        self.assertEqual(settings.youtube_results_per_keyword, 2)
+        self.assertEqual(settings.youtube_lookback_days, 14)
+        self.assertEqual(settings.youtube_region_code, "US")
+        self.assertEqual(
+            settings.youtube_seed_keywords,
+            settings.meta_ad_library_seed_keywords,
+        )
 
     def test_empty_environment_values_do_not_override_defaults(self):
         env = {
