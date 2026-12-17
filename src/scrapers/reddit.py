@@ -33,9 +33,10 @@ def _extract_intent_tags(text: str) -> List[str]:
 
 class RedditScraper(BaseScraper):
     """
-    API-first Reddit scraper:
-    1. Uses Reddit OAuth2 API (oauth.reddit.com) when REDDIT_CLIENT_ID & REDDIT_CLIENT_SECRET are configured.
-    2. Falls back to public Reddit JSON (.json) and then RSS (.rss) if unconfigured or rate-limited (403/429).
+    Public-feed-first Reddit scraper:
+    1. Fetches public Reddit JSON (.json) as the primary source.
+    2. Falls back to public Reddit RSS (.rss) if blocked or rate-limited (403/429).
+    (OAuth2 API support is dormant and not used.)
     """
     OAUTH_TOKEN_URL = "https://www.reddit.com/api/v1/access_token"
     OAUTH_HOT_URL_TEMPLATE = "https://oauth.reddit.com/r/{subreddit}/hot?limit={limit}"
@@ -188,35 +189,19 @@ class RedditScraper(BaseScraper):
 
     def fetch_signals(self) -> List[RawSignal]:
         signals: List[RawSignal] = []
-        token = self._get_oauth_token()
 
         for sub in self.subreddits:
-            # 1. API-First: OAuth2
-            if token:
-                try:
-                    oauth_url = self.OAUTH_HOT_URL_TEMPLATE.format(
-                        subreddit=sub, limit=self.limit
-                    )
-                    headers = {"Authorization": f"bearer {token}", "User-Agent": settings.reddit_user_agent}
-                    resp = requests.get(oauth_url, headers=headers, timeout=self.REQUEST_TIMEOUT_SECONDS)
-                    if resp.status_code == HTTPStatus.OK:
-                        children = resp.json().get("data", {}).get("children", [])
-                        signals.extend(self._parse_json_children(sub, children))
-                        continue
-                    logger.warning(f"Reddit OAuth r/{sub} returned HTTP {resp.status_code}; falling back to public JSON.")
-                except Exception as e:
-                    logger.warning(f"Reddit OAuth r/{sub} error: {e}; falling back to public JSON.")
-
-            # 2. Fallback: Public JSON
+            # 1. Primary: Public JSON
             public_url = self.PUBLIC_HOT_JSON_URL_TEMPLATE.format(
-                    subreddit=sub, limit=self.limit
-                )
+                subreddit=sub, limit=self.limit
+            )
             try:
                 resp = requests.get(public_url, headers=self.DEFAULT_HEADERS, timeout=self.REQUEST_TIMEOUT_SECONDS)
                 if resp.status_code == HTTPStatus.OK:
                     children = resp.json().get("data", {}).get("children", [])
                     signals.extend(self._parse_json_children(sub, children))
                 elif resp.status_code in self.FALLBACK_HTTP_STATUSES:
+                    # 2. Fallback: RSS
                     logger.warning(
                         f"Reddit r/{sub} blocked unauthenticated JSON (HTTP {resp.status_code}). Trying RSS fallback..."
                     )
