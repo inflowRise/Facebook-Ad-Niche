@@ -16,7 +16,15 @@
       Sheet, not in a disposable local cache file;
     * takes an exclusive lock so two runs can never overlap, writes
       a timestamped log under logs/, and stops a hung run after
-      the named timeout.
+      the named timeout;
+    * runs live at most once per calendar day: a successful live
+      run records its date in logs/, and a later live invocation
+      the same day (for example a missed-start catch-up followed
+      by the normal evening trigger) skips cleanly instead of
+      appending twice. A failed live run records nothing, so a
+      retry the same day is still allowed. Dry-runs are never
+      blocked. Pass -Force with -Live only for a deliberate
+      same-day re-run.
 
   Secrets come only from the gitignored `.env` / `credentials.json`
   in this worktree. This script never prints their values.
@@ -29,7 +37,8 @@
 param(
     [switch]$Live,
     [switch]$DryRun,
-    [switch]$SkipPull
+    [switch]$SkipPull,
+    [switch]$Force
 )
 
 $ErrorActionPreference = "Stop"
@@ -41,17 +50,26 @@ $LogRetentionDays = 30
 $SignalCacheBackend = "sheets"
 $LockFileName = "run-local.lock"
 $RequirementsHashFileName = "requirements.sha256"
+$LastLiveRunFileName = "last-successful-live-run.txt"
+$RunDateFormat = "yyyy-MM-dd"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
 $LogDir = Join-Path $RepoRoot "logs"
 $VenvPython = Join-Path $RepoRoot ".venv\Scripts\python.exe"
 $RequirementsFile = Join-Path $RepoRoot "requirements.txt"
+$LastLiveRunPath = Join-Path $LogDir $LastLiveRunFileName
+# The guard keys on the date the run starts, so a run that starts
+# before midnight and finishes after it does not block the next day.
+$RunDate = Get-Date -Format $RunDateFormat
 
 if ($Live -and $DryRun) {
     throw "Pass only one of -Live or -DryRun."
 }
 if (-not $Live -and -not $DryRun) {
     throw "Pass -Live for a production run or -DryRun for a check."
+}
+if ($Force -and -not $Live) {
+    throw "-Force only applies to -Live (it bypasses the once-per-day guard)."
 }
 
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
@@ -78,7 +96,7 @@ try {
 
 try {
     Set-Location $RepoRoot
-    Write-Log "Opportunity-Radar local run starting (live=$Live dryRun=$DryRun) in $RepoRoot"
+    Write-Log "Opportunity-Radar local run starting (live=$Live dryRun=$DryRun force=$Force) in $RepoRoot"
 
     $Branch = (git branch --show-current).Trim()
     if ($Live -and $Branch -ne $ProductionBranch) {
@@ -91,6 +109,24 @@ try {
     $Dirty = git status --porcelain
     if ($Dirty) {
         throw "Working tree is not clean; refusing to run production code with local edits:`n$Dirty"
+    }
+
+    # Once-per-day guard: a missed-start catch-up earlier today must
+    # not be followed by a second live append at the normal trigger
+    # time. Only a successful live run writes the marker (below), so
+    # a failed run never blocks a same-day retry.
+    if ($Live -and -not $Force) {
+        $LastLiveRunRaw = if (Test-Path $LastLiveRunPath) {
+            Get-Content $LastLiveRunPath -Raw
+        } else { "" }
+        $LastLiveRunDate = if ($LastLiveRunRaw) { $LastLiveRunRaw.Trim() } else { "" }
+        if ($LastLiveRunDate -eq $RunDate) {
+            Write-Log "Skipping live run: a live run already succeeded today ($RunDate). Pass -Force only for a deliberate same-day re-run."
+            exit 0
+        }
+    }
+    if ($Live -and $Force) {
+        Write-Log "WARNING: -Force given; bypassing the once-per-day guard for $RunDate."
     }
 
     if (-not $SkipPull) {
@@ -169,6 +205,16 @@ try {
     }
     if ($ExitCode -ne 0) {
         throw "main.py exited with code $ExitCode. See $LogFile"
+    }
+    if ($Live) {
+        # Record success for the once-per-day guard. The append has
+        # already happened, so a marker failure must not fail the
+        # run (that could invite a duplicate re-run); warn loudly.
+        try {
+            Set-Content -Path $LastLiveRunPath -Value $RunDate
+        } catch {
+            Write-Log "WARNING: live run succeeded but the once-per-day marker could not be written ($LastLiveRunPath): $($_.Exception.Message)"
+        }
     }
     Write-Log "Local run finished successfully. Log: $LogFile"
     exit 0

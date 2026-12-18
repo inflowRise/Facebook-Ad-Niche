@@ -251,7 +251,12 @@ Local production setup (Windows):
 for live runs, fast-forward pulls `origin/main`, creates `.venv` if
 needed, reinstalls dependencies only when `requirements.txt`
 changes, holds an exclusive lock, logs to `logs/`, and stops a hung
-run after 30 minutes.
+run after 30 minutes. It also runs live at most once per calendar
+day: a successful live run records its date under `logs/`, so a
+missed-start catch-up earlier in the day is not followed by a second
+append at the normal trigger time. A failed run records nothing, so
+a same-day retry still works, dry-runs are never blocked, and
+`-Live -Force` is the deliberate same-day re-run escape hatch.
 
 On macOS/Linux, schedule `python main.py --live` with cron or
 launchd from a `main` checkout, with `SIGNAL_CACHE_BACKEND=sheets`
