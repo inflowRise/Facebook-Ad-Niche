@@ -120,7 +120,12 @@ this one on workflow, this file wins — stop and ask the owner.
   `scripts/run-local.ps1 -Live` daily; the script refuses a
   dirty tree or a non-`main` branch, fast-forward pulls
   `origin/main`, holds an exclusive lock, logs under `logs/`,
-  and forces the sheets cache backend. Therefore merging to
+  forces the sheets cache backend, and runs live at most once
+  per calendar day (successful-live-run date marker under
+  `logs/`; a missed-start catch-up is never followed by a
+  second append the same day, failed runs do not block a
+  same-day retry, and `-Live -Force` is the only deliberate
+  same-day re-run path). Therefore merging to
   `main` is deploying: the next local scheduled run uses the
   merged code automatically. Changes on `develop` do not
   affect production until merged to `main` with the owner's
