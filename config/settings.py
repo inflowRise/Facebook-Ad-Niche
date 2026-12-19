@@ -311,8 +311,9 @@ class Settings:
         default_factory=lambda: _env_str("TELEGRAM_CHAT_ID")
     )
 
-    # API-first scraper credentials. Scrapers fall back to public feeds if
-    # these optional credentials are unset.
+    # API-first scraper credentials. Meta's public links remain available
+    # for manual research without a token, but they are not measured API
+    # signals and are excluded from niche scoring.
     meta_access_token: Optional[str] = field(
         default_factory=lambda: _env_str("META_ACCESS_TOKEN")
         or _env_str("META_AD_LIBRARY_ACCESS_TOKEN")
