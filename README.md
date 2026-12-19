@@ -6,7 +6,7 @@
 
 ## ⚡ Key Highlights
 
-- **Zero-Cost & Free-Tier First**: Leverages free public data feeds (Reddit JSON, Google Trends RSS, Meta Ad Library checks, Hacker News API, Product Hunt Atom, GitHub Trending, Wikipedia pageviews, YouTube Data API) and free-tier AI APIs.
+- **Zero-Cost & Free-Tier First**: Leverages free public data feeds (Reddit JSON, Google Trends RSS, Hacker News API, Product Hunt Atom, GitHub Trending, Wikipedia pageviews, YouTube Data API) plus the official Meta Ads Library API when configured and public Ad Library links for manual research.
 - **Dual AI Scoring with Fallback**: Primary scoring via **Google AI Studio (Gemini)** with automatic fallback to **OpenRouter** and an offline deterministic rule-based engine.
 - **Target Google Sheet Synchronization**: Automatically appends scored opportunities to the Google Sheet configured via the `GOOGLE_SHEET_ID` environment variable (no personal sheet ID is stored in this public repository).
 - **Daily Alert Digests**: Automated HTML & Plain-Text daily email digests with color-coded opportunity scores, hook angles, and direct competitor links.
@@ -163,7 +163,49 @@ fall back to named defaults in `config/constants.py` /
 `YOUTUBE_API_KEY` (optional; the YouTube source is skipped without it),
 `YOUTUBE_SEED_KEYWORDS`, `YOUTUBE_REGION_CODE`, `YOUTUBE_SIGNAL_LIMIT`,
 `YOUTUBE_RESULTS_PER_KEYWORD`, `YOUTUBE_LOOKBACK_DAYS`,
-`META_AD_LIBRARY_COUNTRY`, and `META_AD_LIBRARY_SEED_KEYWORDS`.
+`META_ACCESS_TOKEN`, `META_API_VERSION`, `META_AD_LIBRARY_COUNTRY`,
+and `META_AD_LIBRARY_SEED_KEYWORDS`.
+
+#### Meta Ads Library API (optional)
+
+The Meta source uses the official `/{version}/ads_archive` Graph API
+endpoint. To enable measured Meta data locally:
+
+1. Follow Meta's Ad Library API setup and obtain a valid access token
+   authorized for the Ads Library API.
+2. Put the token only in your gitignored `.env`:
+
+```env
+META_ACCESS_TOKEN=your_meta_access_token
+META_API_VERSION=v27.0
+META_AD_LIBRARY_COUNTRY=US
+META_AD_LIBRARY_SEED_KEYWORDS=pain relief patch,posture corrector
+```
+
+`META_API_VERSION` defaults to `v27.0` and can be overridden for a
+documented Meta API version. `META_AD_LIBRARY_COUNTRY` and
+`META_AD_LIBRARY_SEED_KEYWORDS` remain configurable. Never commit a real
+access token.
+
+Without `META_ACCESS_TOKEN`, the scraper keeps public Ad Library links
+available for manual research, but those records are marked
+`api_measured=false` and are excluded from niche scoring. Failed API
+requests are also public-link-only; they are never converted into
+successful measurements.
+
+Meta's Ads Archive API has an important geographic limitation: commercial
+ads that did not reach any EU location are not returned by the API, except
+for social issues, elections and politics ads. Therefore the integration
+does not claim complete commercial advertising coverage for the USA, UK,
+Bangladesh or any other country. The limitation is included in signal
+metadata and descriptive text.
+
+Measured Meta signals support saturation and competitor research only.
+They summarize active ad samples, advertiser diversity, creative
+variation, available ad copy/titles/delivery dates and publisher
+platforms. They do not claim spend, impressions, conversions or
+profitability. A successful zero-result response is also not proof of low
+competition.
 
 > **Google Service Account Note:** For local runs, keep your
 > service-account JSON in the gitignored `credentials.json` file. For
