@@ -32,7 +32,7 @@ concurrency:
 jobs:
   backup:
     name: Create and upload repository bundle
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Windows, X64]
     # Normal runs finish in about a minute; cap a hung job well
     # below GitHub's 6-hour default.
     timeout-minutes: 10
@@ -64,7 +64,7 @@ jobs:
           # call with || so the runner's default bash -e does not kill
           # the step before the status can be read.
           check_status=0
-          python3 .github/scripts/dropbox_retention.py \
+          python .github/scripts/dropbox_retention.py \
             --check-sha12 "$short_sha" || check_status=$?
           if [[ "$check_status" -eq 0 ]]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -222,4 +222,4 @@ jobs:
           if [[ "$RETENTION_DRY_RUN" == "true" ]]; then
             args+=(--dry-run)
           fi
-          python3 .github/scripts/dropbox_retention.py "${args[@]}"
+          python .github/scripts/dropbox_retention.py "${args[@]}"

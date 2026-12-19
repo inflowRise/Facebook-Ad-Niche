@@ -98,10 +98,13 @@ Verified configuration:
 - Push trigger for `main`.
 - Manual `workflow_dispatch`.
 - Full Git history checkout; creates a Git bundle with available refs and verifies it before upload.
+- Repository-level self-hosted Windows x64 runner, selected by the labels `self-hosted`, `Windows`, and `X64`; requires Git for Windows (`bash`), Python 3.11 (`python`), Git, `curl`, and `jq`.
 - Least-privilege GitHub Actions permission: `contents: read`.
 - Dropbox credentials are read only from repository Actions secrets; access tokens are refreshed at runtime.
 - Dropbox app: `GitHub-Backup-1-Niche`, App folder access, OAuth scope `files.content.write`.
 - Required Actions secrets configured: `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, `DROPBOX_REFRESH_TOKEN`.
+
+**Runner migration:** `.github/workflows/backup.yml` now targets the self-hosted Windows x64 runner. Live validation on that runner is pending; the earlier hosted-runner evidence below remains historical operational proof of the backup logic.
 
 **Operational proof (2026-12-15):** Manual workflow_dispatch run [#3 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49574424091) on `main` at commit `ebe26948`. The log confirms bundle creation and verification and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was verified in Dropbox at `Apps/GitHub-Backup-1-Niche` (76.77 KB). Therefore the manual end-to-end backup path is operational.
 

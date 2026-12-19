@@ -269,10 +269,11 @@ requests.
 
 > **Fork note — Dropbox backup:** `.github/workflows/backup.yml` is the
 > owner's repository-backup workflow and needs the owner's Dropbox
-> secrets. In your own fork, either configure your own
+> secrets plus a matching repository-level self-hosted Windows x64
+> runner. In your own fork, either configure your own runner and
 > `DROPBOX_APP_KEY` / `DROPBOX_APP_SECRET` / `DROPBOX_REFRESH_TOKEN`
-> secrets or disable/delete that workflow, otherwise its scheduled and
-> push-triggered runs will fail in your fork.
+> secrets, or disable/delete that workflow, otherwise its scheduled and
+> push-triggered runs will fail or remain queued in your fork.
 
 ---
 
@@ -361,7 +362,7 @@ The original checkpoint commit is `bb2f7426511c02d0f43ed9d76f6ecf7b5cb4c04a` in 
 
 The workflow `.github/workflows/backup.yml` is active on `main` and configured with the required Dropbox repository Actions secrets. It:
 
-- Runs daily at **02:17 UTC (08:17 Bangladesh time)**, on pushes to `main`, and by manual dispatch. Scheduled and push runs first check Dropbox and skip the upload when the current `main` commit is already backed up, so the daily run only uploads when `main` has changed and a push/schedule pair on the same day makes one bundle, not two; manual dispatch always backs up. Public workflow jobs are time-capped (backup/test 10 minutes, manual radar 30) instead of GitHub's 6-hour default.
+- Runs daily at **02:17 UTC (08:17 Bangladesh time)**, on pushes to `main`, and by manual dispatch. Scheduled and push runs first check Dropbox and skip the upload when the current `main` commit is already backed up, so the daily run only uploads when `main` has changed and a push/schedule pair on the same day makes one bundle, not two; manual dispatch always backs up. The backup job uses a repository-level self-hosted Windows x64 runner and is time-capped at 10 minutes.
 - Checks out the complete Git history, creates a Git bundle containing available refs, and verifies the bundle before upload.
 - Refreshes a Dropbox access token at runtime and uploads the bundle to the Dropbox app folder.
 - Uses only the `contents: read` GitHub Actions permission; Dropbox credentials are read from repository Actions secrets, never stored in the repository.
@@ -369,6 +370,8 @@ The workflow `.github/workflows/backup.yml` is active on `main` and configured w
 **Setup completed (2026-12-15):** Dropbox app `GitHub-Backup-1-Niche` uses App folder access and the `files.content.write` scope. The three required repository Actions secrets are configured. For future credential rotation, authorize the same Dropbox app using OAuth 2 authorization-code flow with `token_access_type=offline`, then update `DROPBOX_APP_KEY`, `DROPBOX_APP_SECRET`, and `DROPBOX_REFRESH_TOKEN` together in GitHub Actions Secrets. Never put their values in the repository or chat.
 
 References: [Dropbox OAuth guide](https://developers.dropbox.com/oauth-guide) and [Dropbox API upload endpoint](https://www.dropbox.com/developers/documentation/http/documentation#files-upload).
+
+**Self-hosted runner setup:** Register a repository-level Windows x64 runner with the default labels `self-hosted`, `Windows`, and `X64`. The runner must have Git for Windows (`bash` in `PATH`), Python 3.11 (`python` in `PATH`), Git, `curl`, and `jq`. Keep the runner online and trusted; a fork or other repository without a matching runner will queue this workflow but cannot run it.
 
 **Operational evidence (2026-12-15):** Manual `workflow_dispatch` run [#3 succeeded](https://github.com/inflowRise/Opportunity-Radar/actions/runs/49574424091) on `main` at commit `ebe26948`. The workflow created and verified the Git bundle, and Dropbox accepted `Facebook-Ad-Niche-20261215T152011Z-ebe26948e0fd-run49574424091.bundle` (78,615 bytes). The exact file was independently confirmed in `Apps/GitHub-Backup-1-Niche` (76.77 KB). This verifies a successful end-to-end manual backup.
 
